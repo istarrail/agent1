@@ -1,15 +1,29 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
 from app.schemas import ResponseOut
 from app.config.db_config import AsyncSession
+from app.crud.budget import BudgetRepository
 from app.crud.plans import PlanRepository
 from app.core.token import AuthHandler
 from app.services.plans import PlanService
 from app.core.dependencies import get_session
-from app.schemas.plans import SetPlanInput, PlanOut
+from app.schemas.plans import PlanningDraftOut, SetPlanInput, PlanOut
 
 router = APIRouter(prefix="/plans", tags=["plans"])
+
+
+@router.get("/{adcode}/ai-draft", response_model=PlanningDraftOut)
+async def get_planning_draft(
+    adcode: str,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    user_id: int = Depends(AuthHandler().auth_access_denpendency),
+):
+    response.headers["Cache-Control"] = "no-store"
+    service = PlanService(repo=PlanRepository(session=session))
+    return await service.build_planning_draft(user_id, adcode, BudgetRepository(session=session))
 
 
 #新增或更新计划

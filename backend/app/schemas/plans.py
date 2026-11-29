@@ -8,6 +8,11 @@ class SetPlanInput(BaseModel):
     content: str = Field(default="", max_length=10000, description="计划内容")
 
 
+class PlanningDraftOut(BaseModel):
+    query: str
+    truncated: bool
+
+
 class PlanOut(BaseModel):
     id: int
     adcode: str

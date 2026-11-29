@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "Tracord travel assistant with multi-agent routing, constrained planning and retrieval evaluation"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -21,3 +21,22 @@ dependencies = [
     "redis>=7.4.0",
     "sqlalchemy[asyncio]>=2.0.49",
 ]
+
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "httpx>=0.28",
+    "aiosqlite>=0.20",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.setuptools.packages.find]
+include = ["app*", "evaluation*"]
+exclude = ["alembic*", "train_data*", "tests*"]

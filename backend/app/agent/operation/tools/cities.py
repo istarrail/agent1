@@ -4,6 +4,7 @@ from app.agent.utils.logger_handler import logger
 from app.core.constants import CITY_ADCODE_MAP, ADCODE_CITY_MAP
 from app.agent.operation.schemas.cities import CityListInput
 from fastapi import HTTPException
+from app.agent.results import failure
 
 #城市操作工具
 def city_tools(service: CitiesService, user_id: int):
@@ -15,7 +16,6 @@ def city_tools(service: CitiesService, user_id: int):
     async def light_city(city_names: list[str]) -> str:
         if not city_names:                                     # 空列表防御: 没有要点的城市
             return "没有需要点亮的城市"
-        logger.info(f"用户{user_id}请求点亮城市: {city_names}")
         try:
             # 逐个点亮, 收集成败; 部分失败也要如实上报, 不整体报错
             success, already, failed = [], [], []
@@ -40,19 +40,17 @@ def city_tools(service: CitiesService, user_id: int):
             if failed: parts.append(f"{'、'.join(failed)}点亮失败")
             return "；".join(parts)
         except Exception as e:
-            logger.error(f"用户{user_id}请求点亮城市失败: {e}", exc_info=True)
-            return "点亮城市失败"
+            logger.warning("[cities] write_failed type=%s", type(e).__name__)
+            return failure('city_error', '点亮城市失败')
 
     @tool(description="当用户想要查看自己曾经去过的城市时使用。")
     async def get_lighted_cities() -> str | list[str]:
         try:
-            logger.info(f"用户{user_id}请求查看自己曾经去过的城市")
             result = await service.get_lighted_cities(user_id=user_id)
-            logger.info(f"用户{user_id}请求查看自己曾经去过的城市成功")
             city_names = [ADCODE_CITY_MAP[adcode] for adcode in result if adcode in ADCODE_CITY_MAP]
             return city_names
         except Exception as e:
-            logger.error(f"用户{user_id}请求查看自己曾经去过的城市失败: {e}", exc_info=True)
-            return "查看自己曾经去过的城市失败"
+            logger.warning("[cities] query_failed type=%s", type(e).__name__)
+            return failure('city_query_error', '查看自己曾经去过的城市失败')
 
     return [light_city, get_lighted_cities]

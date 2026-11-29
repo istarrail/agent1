@@ -1,0 +1,1033 @@
+{
+  "data_audit": {
+    "dataset": {
+      "version": 2,
+      "synthetic": true,
+      "annotation_status": "programmatically_checked_pending_human_review",
+      "corpus_sha256": "7cebd313acf9ec96f1078802a72c625218340953779be5ab7d64aa48e858ee06",
+      "files": {
+        "intent_slots.jsonl": {
+          "count": 150,
+          "sha256": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+        },
+        "plans.jsonl": {
+          "count": 40,
+          "sha256": "ab0c809ef20612d68f9c56c1db9340899d4c0073abbdbf2ebb8a655c63aa27bf"
+        },
+        "rag.jsonl": {
+          "count": 50,
+          "sha256": "ef87555e887d892494d3d7f5d9fc8cb4e2b95319ac575b1914fc1d48b7d3a3c4"
+        }
+      }
+    },
+    "pool_counts": {
+      "training": 398,
+      "slot_examples": 15
+    },
+    "unique_pool_counts": {
+      "training": 201,
+      "slot_examples": 15
+    },
+    "source_sha256": {
+      "train_data\\tool_calling_train.jsonl": "5e32d39c3f1a5151d624950c7e0be0c711d1391b51d18c53a542ef0fc10514c9",
+      "app\\agent\\data\\slot_example.jsonl": "d5841d2137743a11c9359ce5ae786e75d33bbd4bcecd8c417df64909f7df7f24"
+    },
+    "normalization": "NFKC + lowercase + letters/digits/CJK only",
+    "exact_matches": [],
+    "near_match_candidates": [
+      {
+        "id": "v2-intent-104",
+        "query": "看看我去过哪些城市",
+        "pool": "training",
+        "candidate": "我去过哪些城市",
+        "character_similarity": 0.875,
+        "status": "pending_human_semantic_review"
+      },
+      {
+        "id": "v2-intent-131",
+        "query": "你好呀",
+        "pool": "training",
+        "candidate": "你好",
+        "character_similarity": 0.8,
+        "status": "pending_human_semantic_review"
+      },
+      {
+        "id": "v2-intent-137",
+        "query": "早上好，今天心情很好",
+        "pool": "training",
+        "candidate": "今天心情不好",
+        "character_similarity": 0.6666666666666666,
+        "status": "pending_human_semantic_review"
+      }
+    ],
+    "cross_task_duplicate_records": [
+      {
+        "query": "成都出发，去北京，1天，1个人，总预算1200元，帮忙排一下。",
+        "id": "v2-intent-001"
+      },
+      {
+        "query": "我和朋友一共2人，现在在成都，准备到北京待2天，费用合计别超过1400。",
+        "id": "v2-intent-002"
+      },
+      {
+        "query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？",
+        "id": "v2-intent-003"
+      },
+      {
+        "query": "帮俺整份成都到北京的旅游计画呗，4天1人，一共1800元。",
+        "id": "v2-intent-004"
+      },
+      {
+        "query": "预算是2000，人数2，时间1天，目的地北京，出发地成都，做个行程。",
+        "id": "v2-intent-005"
+      },
+      {
+        "query": "不想去别处了，就从成都去北京。3位，2天，总共能花2200。",
+        "id": "v2-intent-006"
+      },
+      {
+        "query": "成都→北京 / 3天 / 1人 / 合计2400元，怎么安排行程合适？",
+        "id": "v2-intent-007"
+      },
+      {
+        "query": "上次去过别的地方。这回从成都到北京，4天，2人，总经费2600，请规划。",
+        "id": "v2-intent-008"
+      },
+      {
+        "query": "重庆出发，去上海，1天，1个人，总预算1350元，帮忙排一下。",
+        "id": "v2-intent-009"
+      },
+      {
+        "query": "我和朋友一共2人，现在在重庆，准备到上海待2天，费用合计别超过1550。",
+        "id": "v2-intent-010"
+      },
+      {
+        "query": "上海走起！从重庆过去，玩3天，3人预算1750块，有没有安排？",
+        "id": "v2-intent-011"
+      },
+      {
+        "query": "帮俺整份重庆到上海的旅游计画呗，4天1人，一共1950元。",
+        "id": "v2-intent-012"
+      },
+      {
+        "query": "预算是2150，人数2，时间1天，目的地上海，出发地重庆，做个行程。",
+        "id": "v2-intent-013"
+      },
+      {
+        "query": "不想去别处了，就从重庆去上海。3位，2天，总共能花2350。",
+        "id": "v2-intent-014"
+      },
+      {
+        "query": "重庆→上海 / 3天 / 1人 / 合计2550元，怎么安排行程合适？",
+        "id": "v2-intent-015"
+      },
+      {
+        "query": "上次去过别的地方。这回从重庆到上海，4天，2人，总经费2750，请规划。",
+        "id": "v2-intent-016"
+      },
+      {
+        "query": "杭州出发，去广州，1天，1个人，总预算1500元，帮忙排一下。",
+        "id": "v2-intent-017"
+      },
+      {
+        "query": "我和朋友一共2人，现在在杭州，准备到广州待2天，费用合计别超过1700。",
+        "id": "v2-intent-018"
+      },
+      {
+        "query": "广州走起！从杭州过去，玩3天，3人预算1900块，有没有安排？",
+        "id": "v2-intent-019"
+      },
+      {
+        "query": "帮俺整份杭州到广州的旅游计画呗，4天1人，一共2100元。",
+        "id": "v2-intent-020"
+      },
+      {
+        "query": "预算是2300，人数2，时间1天，目的地广州，出发地杭州，做个行程。",
+        "id": "v2-intent-021"
+      },
+      {
+        "query": "不想去别处了，就从杭州去广州。3位，2天，总共能花2500。",
+        "id": "v2-intent-022"
+      },
+      {
+        "query": "杭州→广州 / 3天 / 1人 / 合计2700元，怎么安排行程合适？",
+        "id": "v2-intent-023"
+      },
+      {
+        "query": "上次去过别的地方。这回从杭州到广州，4天，2人，总经费2900，请规划。",
+        "id": "v2-intent-024"
+      },
+      {
+        "query": "南京出发，去成都，1天，1个人，总预算1650元，帮忙排一下。",
+        "id": "v2-intent-025"
+      },
+      {
+        "query": "我和朋友一共2人，现在在南京，准备到成都待2天，费用合计别超过1850。",
+        "id": "v2-intent-026"
+      },
+      {
+        "query": "成都走起！从南京过去，玩3天，3人预算2050块，有没有安排？",
+        "id": "v2-intent-027"
+      },
+      {
+        "query": "帮俺整份南京到成都的旅游计画呗，4天1人，一共2250元。",
+        "id": "v2-intent-028"
+      },
+      {
+        "query": "预算是2450，人数2，时间1天，目的地成都，出发地南京，做个行程。",
+        "id": "v2-intent-029"
+      },
+      {
+        "query": "不想去别处了，就从南京去成都。3位，2天，总共能花2650。",
+        "id": "v2-intent-030"
+      },
+      {
+        "query": "成都出发，去北京，1天，1个人，总预算1200元，帮忙排一下。",
+        "id": "v2-plan-001"
+      },
+      {
+        "query": "我和朋友一共2人，现在在成都，准备到北京待2天，费用合计别超过1400。",
+        "id": "v2-plan-002"
+      },
+      {
+        "query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？",
+        "id": "v2-plan-003"
+      },
+      {
+        "query": "帮俺整份成都到北京的旅游计画呗，4天1人，一共1800元。",
+        "id": "v2-plan-004"
+      },
+      {
+        "query": "预算是2000，人数2，时间1天，目的地北京，出发地成都，做个行程。",
+        "id": "v2-plan-005"
+      },
+      {
+        "query": "不想去别处了，就从成都去北京。3位，2天，总共能花2200。",
+        "id": "v2-plan-006"
+      },
+      {
+        "query": "成都→北京 / 3天 / 1人 / 合计2400元，怎么安排行程合适？",
+        "id": "v2-plan-007"
+      },
+      {
+        "query": "上次去过别的地方。这回从成都到北京，4天，2人，总经费2600，请规划。",
+        "id": "v2-plan-008"
+      },
+      {
+        "query": "重庆出发，去上海，1天，1个人，总预算1350元，帮忙排一下。",
+        "id": "v2-plan-009"
+      },
+      {
+        "query": "我和朋友一共2人，现在在重庆，准备到上海待2天，费用合计别超过1550。",
+        "id": "v2-plan-010"
+      },
+      {
+        "query": "上海走起！从重庆过去，玩3天，3人预算1750块，有没有安排？",
+        "id": "v2-plan-011"
+      },
+      {
+        "query": "帮俺整份重庆到上海的旅游计画呗，4天1人，一共1950元。",
+        "id": "v2-plan-012"
+      },
+      {
+        "query": "预算是2150，人数2，时间1天，目的地上海，出发地重庆，做个行程。",
+        "id": "v2-plan-013"
+      },
+      {
+        "query": "不想去别处了，就从重庆去上海。3位，2天，总共能花2350。",
+        "id": "v2-plan-014"
+      },
+      {
+        "query": "重庆→上海 / 3天 / 1人 / 合计2550元，怎么安排行程合适？",
+        "id": "v2-plan-015"
+      },
+      {
+        "query": "上次去过别的地方。这回从重庆到上海，4天，2人，总经费2750，请规划。",
+        "id": "v2-plan-016"
+      },
+      {
+        "query": "杭州出发，去广州，1天，1个人，总预算1500元，帮忙排一下。",
+        "id": "v2-plan-017"
+      },
+      {
+        "query": "我和朋友一共2人，现在在杭州，准备到广州待2天，费用合计别超过1700。",
+        "id": "v2-plan-018"
+      },
+      {
+        "query": "广州走起！从杭州过去，玩3天，3人预算1900块，有没有安排？",
+        "id": "v2-plan-019"
+      },
+      {
+        "query": "帮俺整份杭州到广州的旅游计画呗，4天1人，一共2100元。",
+        "id": "v2-plan-020"
+      },
+      {
+        "query": "预算是2300，人数2，时间1天，目的地广州，出发地杭州，做个行程。",
+        "id": "v2-plan-021"
+      },
+      {
+        "query": "不想去别处了，就从杭州去广州。3位，2天，总共能花2500。",
+        "id": "v2-plan-022"
+      },
+      {
+        "query": "杭州→广州 / 3天 / 1人 / 合计2700元，怎么安排行程合适？",
+        "id": "v2-plan-023"
+      },
+      {
+        "query": "上次去过别的地方。这回从杭州到广州，4天，2人，总经费2900，请规划。",
+        "id": "v2-plan-024"
+      },
+      {
+        "query": "南京出发，去成都，1天，1个人，总预算1650元，帮忙排一下。",
+        "id": "v2-plan-025"
+      },
+      {
+        "query": "我和朋友一共2人，现在在南京，准备到成都待2天，费用合计别超过1850。",
+        "id": "v2-plan-026"
+      },
+      {
+        "query": "成都走起！从南京过去，玩3天，3人预算2050块，有没有安排？",
+        "id": "v2-plan-027"
+      },
+      {
+        "query": "帮俺整份南京到成都的旅游计画呗，4天1人，一共2250元。",
+        "id": "v2-plan-028"
+      },
+      {
+        "query": "预算是2450，人数2，时间1天，目的地成都，出发地南京，做个行程。",
+        "id": "v2-plan-029"
+      },
+      {
+        "query": "不想去别处了，就从南京去成都。3位，2天，总共能花2650。",
+        "id": "v2-plan-030"
+      }
+    ],
+    "human_review": "not_completed",
+    "tuning_history": "unknown",
+    "limitation": "No exact matches does not establish semantic or historical tuning isolation; base pretraining data unknown."
+  },
+  "runs": {
+    "evaluation\\results\\20261118-base-bounded": {
+      "protocol": "controlled-components-v2",
+      "smoke": false,
+      "config": {
+        "experiments": [
+          {
+            "id": "base",
+            "model": "qwen3.5-0.8b",
+            "lora": null,
+            "rag": false,
+            "harness": false
+          },
+          {
+            "id": "lora",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": false,
+            "harness": false
+          },
+          {
+            "id": "lora_rag",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": true,
+            "harness": false
+          },
+          {
+            "id": "lora_rag_harness",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": true,
+            "harness": true
+          }
+        ],
+        "protocol": {
+          "dataset": "evaluation/datasets/v2",
+          "repeats": 3,
+          "seed": 20261117,
+          "concurrency": 1,
+          "temperature": 0.1,
+          "max_output_tokens": 512
+        },
+        "runtime": {
+          "server": "D:/tools/llama.cpp/llama-server.exe",
+          "base_model": "D:/项目/agent1/models/qwen3.5-0.8b.gguf",
+          "embedding_model": "D:/项目/agent1/models/m3e-small.gguf",
+          "model_port": 18080,
+          "embedding_port": 18081
+        }
+      },
+      "dataset": {
+        "version": 2,
+        "synthetic": true,
+        "annotation_status": "programmatically_checked_pending_human_review",
+        "corpus_sha256": "7cebd313acf9ec96f1078802a72c625218340953779be5ab7d64aa48e858ee06",
+        "files": {
+          "intent_slots.jsonl": {
+            "count": 150,
+            "sha256": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+          },
+          "plans.jsonl": {
+            "count": 40,
+            "sha256": "ab0c809ef20612d68f9c56c1db9340899d4c0073abbdbf2ebb8a655c63aa27bf"
+          },
+          "rag.jsonl": {
+            "count": 50,
+            "sha256": "ef87555e887d892494d3d7f5d9fc8cb4e2b95319ac575b1914fc1d48b7d3a3c4"
+          }
+        }
+      },
+      "runtime_hashes": {
+        "server": "a812655fed77b9f98d918e7aa0b1552403b76dacbeb9fa24c17dac9ed3d08ec1",
+        "base_model": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+        "embedding_model": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10"
+      },
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.16",
+      "packages": {
+        "langchain": "1.3.14",
+        "langchain-openai": "1.3.5",
+        "chromadb": "1.5.9",
+        "pandas": "3.0.5"
+      },
+      "prompts": {
+        "chat_prompt.txt": "e836195b62b585639e727d83fe8fe141f5866097a364e0d068a494c8c4a26719",
+        "intent_prompt.txt": "0669446b31fa5d004267aeb79506cdb223a291962127ef81e2cfc297fee37bb9",
+        "operation_prompt.txt": "f61e9b3076e108df3c5ea44c1d8c5f50c736feec1ba460330e280b52113211f9",
+        "rag_summarize.txt": "5a8e82a4a62cc07bc2d08af59a924c1731cc0a62b2c05f8ffb3701085477544c",
+        "travel_prompt.txt": "12f68946ead7c9bb459ed137573c384ab790f9b83911286d2079cbd80c07c1aa"
+      },
+      "diagnostic_rag": false,
+      "executed_experiments": [
+        {
+          "id": "base",
+          "model": "qwen3.5-0.8b",
+          "lora": null,
+          "rag": false,
+          "harness": false
+        }
+      ],
+      "rag_metric_protocol": "threshold-filtered-recall-no-answer-excluded-v1",
+      "source_hashes": {
+        "evaluation/execute.py": "1eaebc455c73fd79efe77532a1d57ad177133e312fdf2387a9f73b5a974a7b10",
+        "evaluation/metrics.py": "de6ac92c193bed16afdeeaebf62fa94e652a5cbf83c4cb0ebbed5d88cd71894b",
+        "evaluation/fixtures.py": "75b4343f0f649c93b65293035d1e34727a0e953b6d29a2522eac49d111e5f983",
+        "app/agent/tracord_agent.py": "4f48e80a56e870cb77a52b269f514a312936bb30c385886b6e37ebe6541f6c38",
+        "app/agent/travel/services/slot_filler.py": "4990dbf3ef3d05469bd7d449e51cac8bef44602125af69ae50e9004467ee054d",
+        "app/agent/travel/services/planner_engine.py": "448d8b8683d06df1b950d5d68a504081bec5b5d0bae17cdd4e112285aa455ccd",
+        "app/agent/travel/services/document_ids.py": "b9d89ea2cd123dfbaeac9bc676bc191c604083a6cdd880d2fccfcac1f3cf7bde"
+      }
+    },
+    "evaluation\\results\\20261118-rag-bounded": {
+      "protocol": "controlled-components-v2",
+      "smoke": false,
+      "config": {
+        "experiments": [
+          {
+            "id": "base",
+            "model": "qwen3.5-0.8b",
+            "lora": null,
+            "rag": false,
+            "harness": false
+          },
+          {
+            "id": "lora",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": false,
+            "harness": false
+          },
+          {
+            "id": "lora_rag",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": true,
+            "harness": false
+          },
+          {
+            "id": "lora_rag_harness",
+            "model": "qwen3.5-0.8b",
+            "lora": "D:/项目/agent1/models/tracord-tool-calling-lora.gguf",
+            "rag": true,
+            "harness": true
+          }
+        ],
+        "protocol": {
+          "dataset": "evaluation/datasets/v2",
+          "repeats": 3,
+          "seed": 20261117,
+          "concurrency": 1,
+          "temperature": 0.1,
+          "max_output_tokens": 512
+        },
+        "runtime": {
+          "server": "D:/tools/llama.cpp/llama-server.exe",
+          "base_model": "D:/项目/agent1/models/qwen3.5-0.8b.gguf",
+          "embedding_model": "D:/项目/agent1/models/m3e-small.gguf",
+          "model_port": 18080,
+          "embedding_port": 18081
+        }
+      },
+      "dataset": {
+        "version": 2,
+        "synthetic": true,
+        "annotation_status": "programmatically_checked_pending_human_review",
+        "corpus_sha256": "7cebd313acf9ec96f1078802a72c625218340953779be5ab7d64aa48e858ee06",
+        "files": {
+          "intent_slots.jsonl": {
+            "count": 150,
+            "sha256": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+          },
+          "plans.jsonl": {
+            "count": 40,
+            "sha256": "ab0c809ef20612d68f9c56c1db9340899d4c0073abbdbf2ebb8a655c63aa27bf"
+          },
+          "rag.jsonl": {
+            "count": 50,
+            "sha256": "ef87555e887d892494d3d7f5d9fc8cb4e2b95319ac575b1914fc1d48b7d3a3c4"
+          }
+        }
+      },
+      "runtime_hashes": {
+        "server": "a812655fed77b9f98d918e7aa0b1552403b76dacbeb9fa24c17dac9ed3d08ec1",
+        "base_model": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+        "embedding_model": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10"
+      },
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.16",
+      "packages": {
+        "langchain": "1.3.14",
+        "langchain-openai": "1.3.5",
+        "chromadb": "1.5.9",
+        "pandas": "3.0.5"
+      },
+      "prompts": {
+        "chat_prompt.txt": "e836195b62b585639e727d83fe8fe141f5866097a364e0d068a494c8c4a26719",
+        "intent_prompt.txt": "0669446b31fa5d004267aeb79506cdb223a291962127ef81e2cfc297fee37bb9",
+        "operation_prompt.txt": "f61e9b3076e108df3c5ea44c1d8c5f50c736feec1ba460330e280b52113211f9",
+        "rag_summarize.txt": "5a8e82a4a62cc07bc2d08af59a924c1731cc0a62b2c05f8ffb3701085477544c",
+        "travel_prompt.txt": "12f68946ead7c9bb459ed137573c384ab790f9b83911286d2079cbd80c07c1aa"
+      },
+      "diagnostic_rag": true,
+      "executed_experiments": [
+        {
+          "id": "base_rag_diagnostic",
+          "model": "qwen3.5-0.8b",
+          "lora": null,
+          "rag": true,
+          "harness": true
+        }
+      ],
+      "rag_metric_protocol": "threshold-filtered-recall-no-answer-excluded-v1",
+      "source_hashes": {
+        "evaluation/execute.py": "1eaebc455c73fd79efe77532a1d57ad177133e312fdf2387a9f73b5a974a7b10",
+        "evaluation/metrics.py": "de6ac92c193bed16afdeeaebf62fa94e652a5cbf83c4cb0ebbed5d88cd71894b",
+        "evaluation/fixtures.py": "75b4343f0f649c93b65293035d1e34727a0e953b6d29a2522eac49d111e5f983",
+        "app/agent/tracord_agent.py": "4f48e80a56e870cb77a52b269f514a312936bb30c385886b6e37ebe6541f6c38",
+        "app/agent/travel/services/slot_filler.py": "4990dbf3ef3d05469bd7d449e51cac8bef44602125af69ae50e9004467ee054d",
+        "app/agent/travel/services/planner_engine.py": "448d8b8683d06df1b950d5d68a504081bec5b5d0bae17cdd4e112285aa455ccd",
+        "app/agent/travel/services/document_ids.py": "b9d89ea2cd123dfbaeac9bc676bc191c604083a6cdd880d2fccfcac1f3cf7bde"
+      }
+    }
+  },
+  "per_repeat": {
+    "base": [
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 80,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.88,
+        "slot_exact_match": 0.0,
+        "slot_f1": 0.18000000000000005,
+        "tool_success_rate": 0.0,
+        "planning_success_rate": 0.0,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.0,
+        "latency_p50_ms": 561.613,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 540.113,
+            "p95_ms": 5621.417799999999
+          },
+          "plan": {
+            "p50_ms": 580.5,
+            "p95_ms": 622.1639999999999
+          },
+          "rag": {
+            "p50_ms": 644.549,
+            "p95_ms": 1105.2938999999997
+          }
+        },
+        "latency_p95_ms": 1434.7813499999352,
+        "rag_recall_at_5": 0.0,
+        "rag_no_answer_accuracy": 0.9,
+        "latency_mean_ms": 817.749975,
+        "generated_plans": 0,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": null,
+        "time_satisfaction_given_plan": null,
+        "strict_planning_success": 0.0,
+        "explicit_errors": 0
+      },
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 79,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.8733333333333333,
+        "slot_exact_match": 0.0,
+        "slot_f1": 0.18000000000000005,
+        "tool_success_rate": 0.0,
+        "planning_success_rate": 0.0,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.0,
+        "latency_p50_ms": 523.073,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 523.073,
+            "p95_ms": 5000.424099999998
+          },
+          "plan": {
+            "p50_ms": 470.1675,
+            "p95_ms": 487.08669999999995
+          },
+          "rag": {
+            "p50_ms": 674.4110000000001,
+            "p95_ms": 1251.8066
+          }
+        },
+        "latency_p95_ms": 3305.0507999999722,
+        "rag_recall_at_5": 0.0,
+        "rag_no_answer_accuracy": 0.9,
+        "latency_mean_ms": 784.7365,
+        "generated_plans": 0,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": null,
+        "time_satisfaction_given_plan": null,
+        "strict_planning_success": 0.0,
+        "explicit_errors": 0
+      },
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 80,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.8866666666666667,
+        "slot_exact_match": 0.0,
+        "slot_f1": 0.18000000000000005,
+        "tool_success_rate": 0.0,
+        "planning_success_rate": 0.0,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.0,
+        "latency_p50_ms": 498.2565,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 496.18399999999997,
+            "p95_ms": 5315.329849999998
+          },
+          "plan": {
+            "p50_ms": 482.774,
+            "p95_ms": 492.76475
+          },
+          "rag": {
+            "p50_ms": 665.812,
+            "p95_ms": 1224.701
+          }
+        },
+        "latency_p95_ms": 1287.4627499999967,
+        "rag_recall_at_5": 0.0,
+        "rag_no_answer_accuracy": 0.8,
+        "latency_mean_ms": 776.252475,
+        "generated_plans": 0,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": null,
+        "time_satisfaction_given_plan": null,
+        "strict_planning_success": 0.0,
+        "explicit_errors": 0
+      }
+    ],
+    "base_rag_diagnostic": [
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 80,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.88,
+        "slot_exact_match": 0.95,
+        "slot_f1": 0.986,
+        "tool_success_rate": 0.7,
+        "planning_success_rate": 0.65,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.15,
+        "latency_p50_ms": 572.148,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 542.8095000000001,
+            "p95_ms": 5279.7995
+          },
+          "plan": {
+            "p50_ms": 732.7395,
+            "p95_ms": 813.7807999999999
+          },
+          "rag": {
+            "p50_ms": 821.336,
+            "p95_ms": 1562.081
+          }
+        },
+        "latency_p95_ms": 5050.111649999999,
+        "rag_recall_at_5": 1.0,
+        "rag_no_answer_accuracy": 0.3,
+        "latency_mean_ms": 889.7594166666667,
+        "generated_plans": 16,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": 1.0,
+        "time_satisfaction_given_plan": 1.0,
+        "strict_planning_success": 0.6,
+        "explicit_errors": 0
+      },
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 78,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.8733333333333333,
+        "slot_exact_match": 0.94,
+        "slot_f1": 0.978,
+        "tool_success_rate": 0.6923076923076923,
+        "planning_success_rate": 0.65,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.15833333333333333,
+        "latency_p50_ms": 557.682,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 537.1785,
+            "p95_ms": 5684.491749999999
+          },
+          "plan": {
+            "p50_ms": 797.8675000000001,
+            "p95_ms": 6489.405400000001
+          },
+          "rag": {
+            "p50_ms": 893.894,
+            "p95_ms": 1429.0058499999996
+          }
+        },
+        "latency_p95_ms": 5722.690449999999,
+        "rag_recall_at_5": 1.0,
+        "rag_no_answer_accuracy": 0.3,
+        "latency_mean_ms": 1072.1215625,
+        "generated_plans": 16,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": 1.0,
+        "time_satisfaction_given_plan": 1.0,
+        "strict_planning_success": 0.6,
+        "explicit_errors": 0
+      },
+      {
+        "samples": 240,
+        "denominators": {
+          "routes": 150,
+          "slots": 100,
+          "tools": 79,
+          "plans": 40,
+          "rag_answerable": 40,
+          "rag_no_answer": 10,
+          "retries": 240
+        },
+        "route_accuracy": 0.8866666666666667,
+        "slot_exact_match": 0.94,
+        "slot_f1": 0.978,
+        "tool_success_rate": 0.6962025316455697,
+        "planning_success_rate": 0.65,
+        "budget_overrun_rate": 0.0,
+        "time_conflict_rate": 0.0,
+        "retry_rate": 0.15416666666666667,
+        "latency_p50_ms": 610.9014999999999,
+        "latency_by_task": {
+          "intent_slot": {
+            "p50_ms": 594.2205,
+            "p95_ms": 5562.376349999999
+          },
+          "plan": {
+            "p50_ms": 830.5174999999999,
+            "p95_ms": 885.2118999999999
+          },
+          "rag": {
+            "p50_ms": 842.414,
+            "p95_ms": 1443.1407499999993
+          }
+        },
+        "latency_p95_ms": 5417.91195,
+        "rag_recall_at_5": 1.0,
+        "rag_no_answer_accuracy": 0.3,
+        "latency_mean_ms": 939.806875,
+        "generated_plans": 16,
+        "plan_cases": 40,
+        "budget_satisfaction_given_plan": 1.0,
+        "time_satisfaction_given_plan": 1.0,
+        "strict_planning_success": 0.6,
+        "explicit_errors": 0
+      }
+    ]
+  },
+  "confusion_matrices": {
+    "base": [
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 11
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 7
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ],
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 12
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 6
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ],
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 10
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 8
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ]
+    ],
+    "base_rag_diagnostic": [
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 11
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 7
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ],
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 12
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 6
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ],
+      [
+        {
+          "expected": "travel_agent",
+          "predicted": "travel_agent",
+          "count": 100
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "operation_agent",
+          "count": 25
+        },
+        {
+          "expected": "operation_agent",
+          "predicted": "travel_agent",
+          "count": 5
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": null,
+          "count": 10
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "chat_agent",
+          "count": 8
+        },
+        {
+          "expected": "chat_agent",
+          "predicted": "travel_agent",
+          "count": 2
+        }
+      ]
+    ]
+  },
+  "prediction_files": [
+    {
+      "path": "predictions\\base\\repeat-1.jsonl",
+      "sha256": "0be9b8734ea78a2350dd513eb7f548bf6bf799e14b4aed2d1544ab29b1222fbe"
+    },
+    {
+      "path": "predictions\\base\\repeat-2.jsonl",
+      "sha256": "222bbd965ed791d4fe3fab07df5a4854c4e004f072bf1f05fcbe09aebdaaf195"
+    },
+    {
+      "path": "predictions\\base\\repeat-3.jsonl",
+      "sha256": "1dc689c1bd0e674166475fbb5ac6b1534fd2d247776e10fdfe620c98f0d889dc"
+    },
+    {
+      "path": "predictions\\base_rag_diagnostic\\repeat-1.jsonl",
+      "sha256": "d368ef488bafc87cd67a33b92f7df8e02719ee76aa38d32c09d109832e23bdf7"
+    },
+    {
+      "path": "predictions\\base_rag_diagnostic\\repeat-2.jsonl",
+      "sha256": "10501f2b6773f2a5000ff3a2d46ba8ffd5a25acae7654186d39af04a16706be7"
+    },
+    {
+      "path": "predictions\\base_rag_diagnostic\\repeat-3.jsonl",
+      "sha256": "8bdcddbc05e82f4edff8bfdff3db3b71e3c00b67f6b29ccb1a64eb224a875cb7"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from .user import User
 from .cities import LightCity
 from .trips import Trip
 from .bills import Bill
+from .bill_submissions import BillSubmission
 from .budget import Budget
 from .notes import Note
 from .plans import Plan

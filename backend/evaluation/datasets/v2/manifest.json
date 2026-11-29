@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "synthetic": true,
+  "annotation_status": "programmatically_checked_pending_human_review",
+  "corpus_sha256": "7cebd313acf9ec96f1078802a72c625218340953779be5ab7d64aa48e858ee06",
+  "files": {
+    "intent_slots.jsonl": {
+      "count": 150,
+      "sha256": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+    },
+    "plans.jsonl": {
+      "count": 40,
+      "sha256": "ab0c809ef20612d68f9c56c1db9340899d4c0073abbdbf2ebb8a655c63aa27bf"
+    },
+    "rag.jsonl": {
+      "count": 50,
+      "sha256": "ef87555e887d892494d3d7f5d9fc8cb4e2b95319ac575b1914fc1d48b7d3a3c4"
+    }
+  }
+}

@@ -76,7 +76,7 @@ async def search_trains(from_city: str, to_city: str, date: str) -> pd.DataFrame
 
     try:
         # 1. init 建立会话
-        async with httpx.AsyncClient(timeout=15, verify=False, follow_redirects=True) as c:
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as c:
             await c.get(INIT_URL, headers=HEADERS)
 
             # 2. 查票
@@ -120,9 +120,8 @@ async def search_trains(from_city: str, to_city: str, date: str) -> pd.DataFrame
             if len(parts) < 11: continue
             tn = parts[2]
             cost = price_map.get(tn, 0.0)
-            # 存短车次(如 G104)，不存内部 train_no(如 71000G161604)
-            m = re.search(r'[GDCKTZYLS]\d{1,4}', str(tn))
-            train_code = m.group() if m else tn
+            # 公开车次号与查价使用的内部 train_no 是两个字段。
+            train_code = parts[3]
             rows.append({
                 "From": station_map.get(parts[6], parts[6]),
                 "To": station_map.get(parts[7], parts[7]),

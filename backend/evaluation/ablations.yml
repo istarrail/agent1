@@ -1,0 +1,51 @@
+experiments:
+  - id: base
+    model: qwen3.5-0.8b
+    lora: null
+    rag: false
+    harness: false
+  - id: base_rag
+    model: qwen3.5-0.8b
+    lora: null
+    rag: true
+    harness: false
+  - id: base_harness
+    model: qwen3.5-0.8b
+    lora: null
+    rag: false
+    harness: true
+  - id: base_rag_harness
+    model: qwen3.5-0.8b
+    lora: null
+    rag: true
+    harness: true
+  - id: lora
+    model: qwen3.5-0.8b
+    lora: D:/项目/agent1/models/tracord-tool-calling-lora.gguf
+    rag: false
+    harness: false
+  - id: lora_rag
+    model: qwen3.5-0.8b
+    lora: D:/项目/agent1/models/tracord-tool-calling-lora.gguf
+    rag: true
+    harness: false
+  - id: lora_rag_harness
+    model: qwen3.5-0.8b
+    lora: D:/项目/agent1/models/tracord-tool-calling-lora.gguf
+    rag: true
+    harness: true
+
+protocol:
+  dataset: evaluation/datasets/v2
+  repeats: 3
+  seed: 20261117
+  concurrency: 1
+  temperature: 0.1
+  max_output_tokens: 512
+
+runtime:
+  server: D:/tools/llama.cpp/llama-server.exe
+  base_model: D:/项目/agent1/models/qwen3.5-0.8b.gguf
+  embedding_model: D:/项目/agent1/models/m3e-small.gguf
+  model_port: 18080
+  embedding_port: 18081

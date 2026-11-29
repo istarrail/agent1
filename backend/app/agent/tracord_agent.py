@@ -1,4 +1,5 @@
 from typing import Annotated
+from time import perf_counter
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
@@ -12,22 +13,17 @@ from app.agent.middleware import (
 from app.agent.operation.agent import build_operation_agent
 from app.agent.travel.agent import build_travel_agent
 from app.agent.chat.agent import build_chat_agent
+from app.agent.results import unpack
+from app.agent.contracts import AgentResult, AgentStatus, legacy_message
+from app.agent.router import IntentRouter, Intent
+from app.agent.observability import stage
 
 # 递归上限：超过就判定死循环，强制停止
 RECURSION_LIMIT = 8
 
-# 子agent回复命中这些 → 验收判定为"没解决问题"(harness黑名单)
-# 只收"真崩溃"(异常兜底的原话), 不收正常业务回答(没有记录/未找到城市/部分失败):
-# 拉黑=摘掉换人重答, 正常回答换人也答不出更好的; 部分失败话术会子串撞车误判
-FAIL_TEXTS = (
-    "无法规划", "规划失败", "处理时出了点问题",      # travel
-    "暂时没找到相关资料",                            # rag 知识库miss(非旅行问题/攻略未覆盖) → 折返换chat
-    "记账失败", "点亮城市失败",                      # operation 崩溃
-    "查看自己的消费账单失败", "查看自己曾经去过的城市失败",
-)
 
 
-def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=None):
+def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=None, use_harness=True):
     """创建 supervisor 的 3 个子 agent 工具。exclude: 要摘掉的子助手名集合
     (如 {"travel_agent"}), harness 重启时用它堵死再选同一条错路的可能。
 
@@ -40,15 +36,17 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
         return msgs[0].content if msgs else ""
 
     def _is_fail(text: str) -> bool:
-        """验收: 空回复或命中失败黑名单 → 没解决问题"""
+        """验收空回复与结构化失败状态，避免误判正常的自然语言回答。"""
         if not text or not text.strip():
             return True
-        return any(t in text for t in FAIL_TEXTS)
+        result = unpack(text)
+        return result is not None and result.get('ok') is False
 
     async def _run_subagent(agent, query: str) -> tuple[bool, str]:
         """把用户原话丢给子 agent，返回 (是否成功, 最终回复)。
         异常也转成失败，交给 harness 折返，而不是炸掉整条链路。
         """
+        started = perf_counter()
         try:
             result = await agent.ainvoke(
                 {"messages": [{"role": "user", "content": query}]},
@@ -56,28 +54,40 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
             )
             msgs = result.get("messages", [])
             text = msgs[-1].content if msgs else ""
+            for msg in msgs:
+                if getattr(msg, 'type', None) == 'tool':
+                    payload = unpack(msg.content)
+                    if payload and not payload['ok']:
+                        return False, payload['code']
+                    if getattr(msg, 'status', None) == 'error':
+                        return False, 'tool_error'
         except Exception as e:
-            logger.error(f"[_run_subagent] 子agent执行异常: {e}")
-            return False, f"执行出错: {e}"
+            logger.error("[agent] child_error type=%s", type(e).__name__)
+            return False, "child_error"
+        finally:
+            logger.info("[agent] child_ms=%.1f", (perf_counter() - started) * 1000)
         return not _is_fail(text), text
 
     def _wrap_result(ok: bool, agent_name: str, text: str) -> str:
         """把子agent结果包成 harness 标记: 成功直出 / 失败带原因折返"""
+        if not use_harness:
+            payload = unpack(text)
+            return payload['message'] if payload else text
         if ok:
             return ANSWER_PREFIX + text
         return f"{FAIL_PREFIX}{agent_name}::{text[:100]}"
 
-    @tool(description="处理旅行规划、行程推荐、攻略")
+    @tool(description="处理旅行规划、行程推荐、攻略", return_direct=not use_harness)
     async def travel_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
         ok, text = await _run_subagent(travel_agent, _first_user_query(state))
         return _wrap_result(ok, "travel_agent", text)
 
-    @tool(description="处理记账、点亮城市、查账单")
+    @tool(description="处理记账、点亮城市、查账单", return_direct=not use_harness)
     async def operation_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
         ok, text = await _run_subagent(operation_agent, _first_user_query(state))
         return _wrap_result(ok, "operation_agent", text)
 
-    @tool(description="处理闲聊、日常对话")
+    @tool(description="处理闲聊、日常对话", return_direct=not use_harness)
     async def chat_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
         ok, text = await _run_subagent(chat_agent, _first_user_query(state))
         return _wrap_result(ok, "chat_agent", text)
@@ -91,10 +101,16 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
 
 
 class TracordAgent:
-    def __init__(self, city_service, trip_service, bill_service, user_id: int):
-        self.travel_agent = build_travel_agent()
-        self.operation_agent = build_operation_agent(city_service, trip_service, bill_service, user_id)
-        self.chat_agent = build_chat_agent()
+    def __init__(self, city_service, trip_service, bill_service, user_id: int, *, model=None, children=None, harness=True, billing=None):
+        self.model = model or supervisor_model
+        self.harness = harness
+        children = children or {}
+        self.travel_agent = children.get('travel') or build_travel_agent()
+        self.operation_agent = children.get('operation') or build_operation_agent(
+            city_service, trip_service, bill_service, user_id, billing=billing,
+        )
+        self.chat_agent = children.get('chat') or build_chat_agent()
+        self.intent_router = IntentRouter()
         # 完整版 supervisor(三个子助手都在), 供直接调用; 生产链路走 execute_stream
         self.supervisor = self._make_supervisor()
 
@@ -102,10 +118,10 @@ class TracordAgent:
         """构建 supervisor。exclude=失败子助手集合: 摘掉对应工具,
         重启后模型想再选同一条错路也选不了。"""
         return create_agent(
-            model=supervisor_model,
-            tools=build_supervisor_tools(self.travel_agent, self.operation_agent, self.chat_agent, exclude),
+            model=self.model,
+            tools=build_supervisor_tools(self.travel_agent, self.operation_agent, self.chat_agent, exclude, use_harness=self.harness),
             system_prompt=load_prompt("intent"),
-            middleware=[log_before_model, monitor_tool, force_tool_choice, harness_route],
+            middleware=[log_before_model, monitor_tool, force_tool_choice] + ([harness_route] if self.harness else []),
         )
 
     async def execute_stream(self, query: str):
@@ -115,18 +131,49 @@ class TracordAgent:
           (每轮对模型都是最熟悉的单轮形态, 不会复读; 工具被摘, 错路走不了第二次);
         travel+operation 都失败 → 固定话术收尾, 不让 chat 硬接业务问题。
         """
+        router = getattr(self, "intent_router", IntentRouter())
+        decision = router.classify(query, getattr(self, "mode", "chat"))
+        direct_routes = {
+            Intent.TRAVEL_PLAN: getattr(self, "travel_agent", None),
+            Intent.TRAVEL_RAG: getattr(self, "travel_agent", None),
+            Intent.BILLING: getattr(self, "operation_agent", None),
+            Intent.BILL_QUERY: getattr(self, "operation_agent", None),
+            Intent.CITY_OPERATION: getattr(self, "operation_agent", None),
+            Intent.CHAT: getattr(self, "chat_agent", None),
+        }
+        direct_agent = direct_routes.get(decision.intent)
+        if decision.confidence >= 0.9 and direct_agent is not None:
+            started = perf_counter()
+            with stage("child_agent", decision.intent.value):
+                ok, text = await self._run_direct(direct_agent, query)
+            logger.info("[agent] route=%s confidence=%.2f direct_ms=%.1f status=%s",
+                        decision.intent.value, decision.confidence,
+                        (perf_counter() - started) * 1000, "success" if ok else "failure")
+            if ok:
+                yield text
+            else:
+                yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, retryable=True))
+            return
+
         failed = set()
-        for attempt in range(3):
+        for attempt in range(3 if getattr(self, 'harness', True) else 1):
+            started = perf_counter()
             try:
-                result = await self._make_supervisor(exclude=set(failed)).ainvoke(
-                    {"messages": [{"role": "user", "content": query}]},
-                    config={"recursion_limit": RECURSION_LIMIT},
-                )
+                with stage("supervisor", decision.intent.value):
+                    result = await self._make_supervisor(exclude=set(failed)).ainvoke(
+                        {"messages": [{"role": "user", "content": query}]},
+                        config={"recursion_limit": RECURSION_LIMIT},
+                    )
             except Exception as e:
                 # 工具执行异常(如本地模型上下文溢出 500) → 友好提示, 不让流中断
-                logger.error(f"[execute_stream] 执行异常: {e}", exc_info=True)
-                yield "抱歉，处理时出了点问题，可能是输入过长，请简化后重试。"
+                logger.error("[agent] execution_error type=%s", type(e).__name__)
+                yield legacy_message(AgentResult(
+                    AgentStatus.MODEL_ERROR, "抱歉，处理时出了点问题，可能是输入过长，请简化后重试。",
+                    retryable=True,
+                ))
                 return
+            logger.info("[agent] attempt=%s supervisor_and_child_ms=%.1f",
+                        attempt + 1, (perf_counter() - started) * 1000)
             msgs = result.get("messages", [])
             answer = msgs[-1].content if msgs and msgs[-1].content else ""
             if not answer:
@@ -141,4 +188,30 @@ class TracordAgent:
             logger.warning(f"[execute_stream] 第{attempt + 1}轮 {name} 失败, 摘掉后重开")
             if {"travel_agent", "operation_agent"} <= failed:
                 break
-        yield GIVE_UP_MSG
+        yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, retryable=True))
+
+    async def _run_direct(self, agent, query: str) -> tuple[bool, str]:
+        """Run a high-confidence route without an unnecessary supervisor turn."""
+        try:
+            result = await agent.ainvoke(
+                {"messages": [{"role": "user", "content": query}]},
+                config={"recursion_limit": RECURSION_LIMIT},
+            )
+            messages = result.get("messages", [])
+            text = messages[-1].content if messages else ""
+            if not text or not text.strip():
+                return False, ""
+            for message in messages:
+                if getattr(message, "type", None) == "tool":
+                    payload = unpack(message.content)
+                    if payload and payload.get("ok") is False:
+                        return False, payload.get("message", "tool_error")
+                    if getattr(message, "status", None) == "error":
+                        return False, "tool_error"
+            payload = unpack(text)
+            if payload:
+                return bool(payload.get("ok")), payload.get("message", text)
+            return True, text
+        except Exception as error:
+            logger.error("[agent] direct_route_error type=%s", type(error).__name__)
+            return False, "child_error"

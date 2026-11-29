@@ -1,0 +1,150 @@
+{"query": "成都出发，去北京，1天，1个人，总预算1200元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 1, "budget": 1200, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-001"}
+{"query": "我和朋友一共2人，现在在成都，准备到北京待2天，费用合计别超过1400。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 2, "budget": 1400, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-002"}
+{"query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 3, "budget": 1600, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-003"}
+{"query": "帮俺整份成都到北京的旅游计画呗，4天1人，一共1800元。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 4, "budget": 1800, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-004"}
+{"query": "预算是2000，人数2，时间1天，目的地北京，出发地成都，做个行程。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 1, "budget": 2000, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-005"}
+{"query": "不想去别处了，就从成都去北京。3位，2天，总共能花2200。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 2, "budget": 2200, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-006"}
+{"query": "成都→北京 / 3天 / 1人 / 合计2400元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 3, "budget": 2400, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-007"}
+{"query": "上次去过别的地方。这回从成都到北京，4天，2人，总经费2600，请规划。", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "北京", "days": 4, "budget": 2600, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-008"}
+{"query": "重庆出发，去上海，1天，1个人，总预算1350元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 1, "budget": 1350, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-009"}
+{"query": "我和朋友一共2人，现在在重庆，准备到上海待2天，费用合计别超过1550。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 2, "budget": 1550, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-010"}
+{"query": "上海走起！从重庆过去，玩3天，3人预算1750块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 3, "budget": 1750, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-011"}
+{"query": "帮俺整份重庆到上海的旅游计画呗，4天1人，一共1950元。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 4, "budget": 1950, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-012"}
+{"query": "预算是2150，人数2，时间1天，目的地上海，出发地重庆，做个行程。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 1, "budget": 2150, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-013"}
+{"query": "不想去别处了，就从重庆去上海。3位，2天，总共能花2350。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 2, "budget": 2350, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-014"}
+{"query": "重庆→上海 / 3天 / 1人 / 合计2550元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 3, "budget": 2550, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-015"}
+{"query": "上次去过别的地方。这回从重庆到上海，4天，2人，总经费2750，请规划。", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "上海", "days": 4, "budget": 2750, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-016"}
+{"query": "杭州出发，去广州，1天，1个人，总预算1500元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 1, "budget": 1500, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-017"}
+{"query": "我和朋友一共2人，现在在杭州，准备到广州待2天，费用合计别超过1700。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 2, "budget": 1700, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-018"}
+{"query": "广州走起！从杭州过去，玩3天，3人预算1900块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 3, "budget": 1900, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-019"}
+{"query": "帮俺整份杭州到广州的旅游计画呗，4天1人，一共2100元。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 4, "budget": 2100, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-020"}
+{"query": "预算是2300，人数2，时间1天，目的地广州，出发地杭州，做个行程。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 1, "budget": 2300, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-021"}
+{"query": "不想去别处了，就从杭州去广州。3位，2天，总共能花2500。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 2, "budget": 2500, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-022"}
+{"query": "杭州→广州 / 3天 / 1人 / 合计2700元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 3, "budget": 2700, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-023"}
+{"query": "上次去过别的地方。这回从杭州到广州，4天，2人，总经费2900，请规划。", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "广州", "days": 4, "budget": 2900, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-024"}
+{"query": "南京出发，去成都，1天，1个人，总预算1650元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 1, "budget": 1650, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-025"}
+{"query": "我和朋友一共2人，现在在南京，准备到成都待2天，费用合计别超过1850。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 2, "budget": 1850, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-026"}
+{"query": "成都走起！从南京过去，玩3天，3人预算2050块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 3, "budget": 2050, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-027"}
+{"query": "帮俺整份南京到成都的旅游计画呗，4天1人，一共2250元。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 4, "budget": 2250, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-028"}
+{"query": "预算是2450，人数2，时间1天，目的地成都，出发地南京，做个行程。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 1, "budget": 2450, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-029"}
+{"query": "不想去别处了，就从南京去成都。3位，2天，总共能花2650。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 2, "budget": 2650, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-030"}
+{"query": "南京→成都 / 3天 / 1人 / 合计2850元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 3, "budget": 2850, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-031"}
+{"query": "上次去过别的地方。这回从南京到成都，4天，2人，总经费3050，请规划。", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "成都", "days": 4, "budget": 3050, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-032"}
+{"query": "深圳出发，去重庆，1天，1个人，总预算1800元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 1, "budget": 1800, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-033"}
+{"query": "我和朋友一共2人，现在在深圳，准备到重庆待2天，费用合计别超过2000。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 2, "budget": 2000, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-034"}
+{"query": "重庆走起！从深圳过去，玩3天，3人预算2200块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 3, "budget": 2200, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-035"}
+{"query": "帮俺整份深圳到重庆的旅游计画呗，4天1人，一共2400元。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 2400, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-036"}
+{"query": "预算是2600，人数2，时间1天，目的地重庆，出发地深圳，做个行程。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 1, "budget": 2600, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-037"}
+{"query": "不想去别处了，就从深圳去重庆。3位，2天，总共能花2800。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 2, "budget": 2800, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-038"}
+{"query": "深圳→重庆 / 3天 / 1人 / 合计3000元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 3, "budget": 3000, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-039"}
+{"query": "上次去过别的地方。这回从深圳到重庆，4天，2人，总经费3200，请规划。", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 3200, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-040"}
+{"query": "苏州出发，去杭州，1天，1个人，总预算1950元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 1, "budget": 1950, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-041"}
+{"query": "我和朋友一共2人，现在在苏州，准备到杭州待2天，费用合计别超过2150。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 2, "budget": 2150, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-042"}
+{"query": "杭州走起！从苏州过去，玩3天，3人预算2350块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 3, "budget": 2350, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-043"}
+{"query": "帮俺整份苏州到杭州的旅游计画呗，4天1人，一共2550元。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 4, "budget": 2550, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-044"}
+{"query": "预算是2750，人数2，时间1天，目的地杭州，出发地苏州，做个行程。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 1, "budget": 2750, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-045"}
+{"query": "不想去别处了，就从苏州去杭州。3位，2天，总共能花2950。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 2, "budget": 2950, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-046"}
+{"query": "苏州→杭州 / 3天 / 1人 / 合计3150元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 3, "budget": 3150, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-047"}
+{"query": "上次去过别的地方。这回从苏州到杭州，4天，2人，总经费3350，请规划。", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "杭州", "days": 4, "budget": 3350, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-048"}
+{"query": "武汉出发，去南京，1天，1个人，总预算2100元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 1, "budget": 2100, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-049"}
+{"query": "我和朋友一共2人，现在在武汉，准备到南京待2天，费用合计别超过2300。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 2, "budget": 2300, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-050"}
+{"query": "南京走起！从武汉过去，玩3天，3人预算2500块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 3, "budget": 2500, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-051"}
+{"query": "帮俺整份武汉到南京的旅游计画呗，4天1人，一共2700元。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 4, "budget": 2700, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-052"}
+{"query": "预算是2900，人数2，时间1天，目的地南京，出发地武汉，做个行程。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 1, "budget": 2900, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-053"}
+{"query": "不想去别处了，就从武汉去南京。3位，2天，总共能花3100。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 2, "budget": 3100, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-054"}
+{"query": "武汉→南京 / 3天 / 1人 / 合计3300元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 3, "budget": 3300, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-055"}
+{"query": "上次去过别的地方。这回从武汉到南京，4天，2人，总经费3500，请规划。", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 4, "budget": 3500, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-056"}
+{"query": "北京出发，去深圳，1天，1个人，总预算2250元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 2250, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-057"}
+{"query": "我和朋友一共2人，现在在北京，准备到深圳待2天，费用合计别超过2450。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 2, "budget": 2450, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-058"}
+{"query": "深圳走起！从北京过去，玩3天，3人预算2650块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 3, "budget": 2650, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-059"}
+{"query": "帮俺整份北京到深圳的旅游计画呗，4天1人，一共2850元。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 4, "budget": 2850, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-060"}
+{"query": "预算是3050，人数2，时间1天，目的地深圳，出发地北京，做个行程。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 3050, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-061"}
+{"query": "不想去别处了，就从北京去深圳。3位，2天，总共能花3250。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 2, "budget": 3250, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-062"}
+{"query": "北京→深圳 / 3天 / 1人 / 合计3450元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 3, "budget": 3450, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-063"}
+{"query": "上次去过别的地方。这回从北京到深圳，4天，2人，总经费3650，请规划。", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 4, "budget": 3650, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-064"}
+{"query": "上海出发，去苏州，1天，1个人，总预算2400元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 1, "budget": 2400, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-065"}
+{"query": "我和朋友一共2人，现在在上海，准备到苏州待2天，费用合计别超过2600。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 2, "budget": 2600, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-066"}
+{"query": "苏州走起！从上海过去，玩3天，3人预算2800块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 3, "budget": 2800, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-067"}
+{"query": "帮俺整份上海到苏州的旅游计画呗，4天1人，一共3000元。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 4, "budget": 3000, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-068"}
+{"query": "预算是3200，人数2，时间1天，目的地苏州，出发地上海，做个行程。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 1, "budget": 3200, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-069"}
+{"query": "不想去别处了，就从上海去苏州。3位，2天，总共能花3400。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 2, "budget": 3400, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-070"}
+{"query": "上海→苏州 / 3天 / 1人 / 合计3600元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 3, "budget": 3600, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-071"}
+{"query": "上次去过别的地方。这回从上海到苏州，4天，2人，总经费3800，请规划。", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 4, "budget": 3800, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-072"}
+{"query": "广州出发，去武汉，1天，1个人，总预算2550元，帮忙排一下。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 1, "budget": 2550, "people_number": 1}, "tags": ["complete", "style-0"], "id": "v2-intent-073"}
+{"query": "我和朋友一共2人，现在在广州，准备到武汉待2天，费用合计别超过2750。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 2, "budget": 2750, "people_number": 2}, "tags": ["complete", "style-1"], "id": "v2-intent-074"}
+{"query": "武汉走起！从广州过去，玩3天，3人预算2950块，有没有安排？", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 3, "budget": 2950, "people_number": 3}, "tags": ["complete", "style-2"], "id": "v2-intent-075"}
+{"query": "帮俺整份广州到武汉的旅游计画呗，4天1人，一共3150元。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 4, "budget": 3150, "people_number": 1}, "tags": ["complete", "style-3"], "id": "v2-intent-076"}
+{"query": "预算是3350，人数2，时间1天，目的地武汉，出发地广州，做个行程。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 1, "budget": 3350, "people_number": 2}, "tags": ["complete", "style-4"], "id": "v2-intent-077"}
+{"query": "不想去别处了，就从广州去武汉。3位，2天，总共能花3550。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 2, "budget": 3550, "people_number": 3}, "tags": ["complete", "style-5"], "id": "v2-intent-078"}
+{"query": "广州→武汉 / 3天 / 1人 / 合计3750元，怎么安排行程合适？", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 3, "budget": 3750, "people_number": 1}, "tags": ["complete", "style-6"], "id": "v2-intent-079"}
+{"query": "上次去过别的地方。这回从广州到武汉，4天，2人，总经费3950，请规划。", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "武汉", "days": 4, "budget": 3950, "people_number": 2}, "tags": ["complete", "style-7"], "id": "v2-intent-080"}
+{"query": "杭州怎么玩？帮我排排", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "杭州", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["missing"], "id": "v2-intent-081"}
+{"query": "想去上海，没定几天也没定多少钱，先规划", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "上海", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["missing"], "id": "v2-intent-082"}
+{"query": "从北京出发，目的地还没想好，给个计划", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "?", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["missing"], "id": "v2-intent-083"}
+{"query": "从苏州去南京待两天，两个人合计两千块，安排下", "intent": "travel_agent", "slots": {"start_city": "苏州", "target_city": "南京", "days": 2, "budget": 2000, "people_number": 2}, "tags": ["chinese-number"], "id": "v2-intent-084"}
+{"query": "beijing到hangzhou，3天预算4000，两人一起，规划一下", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "杭州", "days": 3, "budget": 4000, "people_number": 2}, "tags": ["alias"], "id": "v2-intent-085"}
+{"query": "北京去火星3天预算3000，帮我规划", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "?", "days": 3, "budget": 3000, "people_number": 1}, "tags": ["unknown-city"], "id": "v2-intent-086"}
+{"query": "从亚特兰蒂斯去上海两天，一人预算2000", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "上海", "days": 2, "budget": 2000, "people_number": 1}, "tags": ["unknown-city"], "id": "v2-intent-087"}
+{"query": "去杭州1天预算0元，就我一个人，请安排", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "杭州", "days": 1, "budget": 100, "people_number": 1}, "tags": ["budget-boundary"], "id": "v2-intent-088"}
+{"query": "上海一日游，预算50，1人，安排一下", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "上海", "days": 1, "budget": 100, "people_number": 1}, "tags": ["budget-boundary"], "id": "v2-intent-089"}
+{"query": "北京出发去深圳，1天100元2人，能安排吗", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 100, "people_number": 2}, "tags": ["infeasible"], "id": "v2-intent-090"}
+{"query": "从武汉到南京3天，预算999999元，4个人，排计划", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "南京", "days": 3, "budget": 999999, "people_number": 4}, "tags": ["large-budget"], "id": "v2-intent-091"}
+{"query": "南京出发去苏州，原本5天，现在改成2天，总预算3000，1人", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "苏州", "days": 2, "budget": 3000, "people_number": 1}, "tags": ["correction"], "id": "v2-intent-092"}
+{"query": "别按广州算，我从深圳去成都，4天3人总预算6000，规划行程", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "成都", "days": 4, "budget": 6000, "people_number": 3}, "tags": ["negation"], "id": "v2-intent-093"}
+{"query": "杭州同城1日游，预算500，1人，帮我安排", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "杭州", "days": 1, "budget": 500, "people_number": 1}, "tags": ["same-city"], "id": "v2-intent-094"}
+{"query": "就去北京吧，做个1天行程，不知道预算", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "北京", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["missing"], "id": "v2-intent-095"}
+{"query": "到重庆的行程能帮忙弄下吗？", "intent": "travel_agent", "slots": {"start_city": "?", "target_city": "重庆", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["ellipsis"], "id": "v2-intent-096"}
+{"query": "我在上海，去苏州玩一天就回来，1000元1人", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "苏州", "days": 1, "budget": 1000, "people_number": 1}, "tags": ["return"], "id": "v2-intent-097"}
+{"query": "我们3人从广州去深圳玩3天，住宿吃饭都算，总共4500", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "深圳", "days": 3, "budget": 4500, "people_number": 3}, "tags": ["budget-scope"], "id": "v2-intent-098"}
+{"query": "北亰到上海三天，预算4000，1人，求旅游计划", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "上海", "days": 3, "budget": 4000, "people_number": 1}, "tags": ["typo"], "id": "v2-intent-099"}
+{"query": "上海到杭州旅游，暂时不清楚人数预算和天数", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 1, "budget": 5000, "people_number": 1}, "tags": ["unknown-slots"], "id": "v2-intent-100"}
+{"query": "在北京吃饭花80，记账", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-101"}
+{"query": "帮我点亮上海", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-102"}
+{"query": "我去过广州，记录一下", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-103"}
+{"query": "看看我去过哪些城市", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-104"}
+{"query": "杭州的账单给我瞅瞅", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-105"}
+{"query": "深圳地铁花了6块，记一下", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-106"}
+{"query": "成都吃串串120，打车30，都记上", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-107"}
+{"query": "重庆买门票60，帮我录入", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-108"}
+{"query": "南京住酒店300元，记一笔", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-109"}
+{"query": "苏州的旅行消费明细呢", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-110"}
+{"query": "武汉早饭15元，帮我记上", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-111"}
+{"query": "北京之前点亮过吗？看看去过的城市", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-112"}
+{"query": "上海的旅费一共花多少，查账单", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-113"}
+{"query": "广州和深圳都去过了，点亮", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-114"}
+{"query": "杭州打的花35块，记到交通里", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-115"}
+{"query": "在成都买纪念品88元，记账", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-116"}
+{"query": "重庆住宿两晚共500，存账单", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-117"}
+{"query": "给我列出南京消费记录", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-118"}
+{"query": "帮我把苏州标为去过", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-119"}
+{"query": "我在武汉吃面花18元，记一下", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-120"}
+{"query": "不用规划，帮我查北京账单", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-121"}
+{"query": "我不是想旅游，我要点亮深圳", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-122"}
+{"query": "上次上海去了，别推荐行程，记成已去", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-123"}
+{"query": "广州晚饭100午饭50一起记录", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-124"}
+{"query": "杭州景点票价90已经付了，记账", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-125"}
+{"query": "成都旅行账单还能查吗", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-126"}
+{"query": "点亮不存在的城市火星试试", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-127"}
+{"query": "重庆这一趟的账本打开看看", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-128"}
+{"query": "南京公交2块钱，帮忙登记", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-129"}
+{"query": "苏州买奶茶20元，入账", "intent": "operation_agent", "slots": {}, "tags": ["operation"], "id": "v2-intent-130"}
+{"query": "你好呀", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-131"}
+{"query": "今天有点累，陪我聊聊", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-132"}
+{"query": "给我讲个程序员笑话", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-133"}
+{"query": "你叫什么名字", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-134"}
+{"query": "谢谢，今天就这样", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-135"}
+{"query": "晚安，明天见", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-136"}
+{"query": "早上好，今天心情很好", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-137"}
+{"query": "你能做哪些事情", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-138"}
+{"query": "我只想发呆，不做计划", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-139"}
+{"query": "北京是我的故乡，和你聊聊而已", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-140"}
+{"query": "旅行挺有意思的，你觉得呢", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-141"}
+{"query": "预算这个词是什么意思", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-142"}
+{"query": "我今天不想出门，也不想记账", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-143"}
+{"query": "你最喜欢什么颜色", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-144"}
+{"query": "说一句鼓励我的话", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-145"}
+{"query": "今天天气不重要，我想聊天", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-146"}
+{"query": "我刚学会写Python，好开心", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-147"}
+{"query": "给我解释一下什么是向量", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-148"}
+{"query": "我想听一个睡前故事", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-149"}
+{"query": "有你帮忙真方便", "intent": "chat_agent", "slots": {}, "tags": ["chat", "boundary"], "id": "v2-intent-150"}

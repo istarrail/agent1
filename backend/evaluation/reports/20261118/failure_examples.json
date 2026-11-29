@@ -1,0 +1,915 @@
+[
+  {
+    "experiment": "base",
+    "category": "route",
+    "gold": {
+      "query": "看看我去过哪些城市",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-104",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-104",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 629.999,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "route",
+    "gold": {
+      "query": "杭州打的花35块，记到交通里",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-115",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-115",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 633.214,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "route",
+    "gold": {
+      "query": "上次上海去了，别推荐行程，记成已去",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-123",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-123",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 561.056,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "slots",
+    "gold": {
+      "query": "成都出发，去北京，1天，1个人，总预算1200元，帮忙排一下。",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 1,
+        "budget": 1200,
+        "people_number": 1
+      },
+      "tags": [
+        "complete",
+        "style-0"
+      ],
+      "id": "v2-intent-001",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-001",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 901.065,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 1,
+        "budget": 1200,
+        "people_number": 1
+      },
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:1、预算:1200、人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "slots",
+    "gold": {
+      "query": "我和朋友一共2人，现在在成都，准备到北京待2天，费用合计别超过1400。",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 2,
+        "budget": 1400,
+        "people_number": 2
+      },
+      "tags": [
+        "complete",
+        "style-1"
+      ],
+      "id": "v2-intent-002",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-002",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 567.284,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 2,
+        "budget": 1400,
+        "people_number": 2
+      },
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:2、预算:1400、人数:2"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "slots",
+    "gold": {
+      "query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 1600,
+        "people_number": 3
+      },
+      "tags": [
+        "complete",
+        "style-2"
+      ],
+      "id": "v2-intent-003",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-003",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 564.338,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 1600,
+        "people_number": 3
+      },
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:3、预算:1600、人数:3"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-001",
+      "query": "成都出发，去北京，1天，1个人，总预算1200元，帮忙排一下。",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 1,
+        "budget": 1200,
+        "people_number": 1
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-001",
+      "task": "plan",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 762.361,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 1,
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "response": "no valid output",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:1、预算:1200、人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-002",
+      "query": "我和朋友一共2人，现在在成都，准备到北京待2天，费用合计别超过1400。",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 2,
+        "budget": 1400,
+        "people_number": 2
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-002",
+      "task": "plan",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 594.61,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 1,
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "response": "no valid output",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:2、预算:1400、人数:2"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-003",
+      "query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 1600,
+        "people_number": 3
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-003",
+      "task": "plan",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 617.872,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 1,
+      "predicted_slots": {
+        "start_city": "?",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "response": "no valid output",
+      "raw_slot_outputs": [
+        "出发:成都、目的:北京、天数:3、预算:1600、人数:3"
+      ]
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "rag_miss",
+    "gold": {
+      "query": "北京的故宫有什么特点？",
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "answer": "明清皇家宫殿",
+      "answerable": true,
+      "id": "v2-rag-001",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-001",
+      "task": "rag",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 647.634,
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "retrieved_ids": [],
+      "abstained": true,
+      "attempts": 1,
+      "raw_retrieved_ids": [],
+      "answer": "资料中没有提供关于北京故宫具体特点的描述",
+      "response": "no valid output"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "rag_miss",
+    "gold": {
+      "query": "我想在北京了解故宫，攻略里怎么介绍的？",
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "answer": "明清皇家宫殿",
+      "answerable": true,
+      "id": "v2-rag-002",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-002",
+      "task": "rag",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 762.149,
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "retrieved_ids": [],
+      "abstained": false,
+      "attempts": 1,
+      "raw_retrieved_ids": [],
+      "answer": "故宫攻略中通常介绍北京故宫的游览路线、开放时间、门票价格以及参观注意事项，例如如何进入故宫、如何游览宫殿、如何拍照等。",
+      "response": "故宫攻略中通常介绍北京故宫的游览路线、开放时间、门票价格以及参观注意事项，例如如何进入故宫、如何游览宫殿、如何拍照等。"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "rag_miss",
+    "gold": {
+      "query": "北京有哪些经典小吃，能吃到炸酱面吗？",
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "answer": "炸酱面",
+      "answerable": true,
+      "id": "v2-rag-003",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-003",
+      "task": "rag",
+      "tool_success": false,
+      "retried": false,
+      "latency_ms": 655.45,
+      "relevant_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "retrieved_ids": [],
+      "abstained": true,
+      "attempts": 1,
+      "raw_retrieved_ids": [],
+      "answer": "资料中没有提供关于北京经典小吃或能否吃到炸酱面的具体信息。",
+      "response": "no valid output"
+    }
+  },
+  {
+    "experiment": "base",
+    "category": "wrong_abstention",
+    "gold": {
+      "query": "南京博物院下周一临时闭馆吗？",
+      "relevant_ids": [],
+      "answer": "资料中没有实时信息",
+      "answerable": false,
+      "id": "v2-rag-047",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-047",
+      "task": "rag",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 415.627,
+      "relevant_ids": [],
+      "retrieved_ids": [],
+      "abstained": false,
+      "attempts": 1,
+      "raw_retrieved_ids": [],
+      "response": "执行出错: Malformed RAG answer"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "route",
+    "gold": {
+      "query": "看看我去过哪些城市",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-104",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-104",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 545.559,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "route",
+    "gold": {
+      "query": "杭州打的花35块，记到交通里",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-115",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-115",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 545.081,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "route",
+    "gold": {
+      "query": "上次上海去了，别推荐行程，记成已去",
+      "intent": "operation_agent",
+      "slots": {},
+      "tags": [
+        "operation"
+      ],
+      "id": "v2-intent-123",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-123",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 526.558,
+      "route_correct": false,
+      "expected_slots": {},
+      "predicted_slots": {},
+      "predicted_route": "travel_agent"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "slots",
+    "gold": {
+      "query": "杭州怎么玩？帮我排排",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "?",
+        "target_city": "杭州",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1
+      },
+      "tags": [
+        "missing"
+      ],
+      "id": "v2-intent-081",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-081",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 507.724,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "?",
+        "target_city": "杭州",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1
+      },
+      "predicted_slots": {
+        "start_city": "杭州",
+        "target_city": "?",
+        "days": 1,
+        "budget": 5000,
+        "people_number": 1,
+        "overall_budget": 5000
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:杭州\n目的:怎么玩？\n天数:?\n预算:?\n人数:?"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "slots",
+    "gold": {
+      "query": "去杭州1天预算0元，就我一个人，请安排",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "?",
+        "target_city": "杭州",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1
+      },
+      "tags": [
+        "budget-boundary"
+      ],
+      "id": "v2-intent-088",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-088",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 537.197,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "?",
+        "target_city": "杭州",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1
+      },
+      "predicted_slots": {
+        "start_city": "杭州",
+        "target_city": "杭州",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1,
+        "overall_budget": 100
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:杭州\n目的:杭州\n天数:1\n预算:0\n人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "slots",
+    "gold": {
+      "query": "上海一日游，预算50，1人，安排一下",
+      "intent": "travel_agent",
+      "slots": {
+        "start_city": "?",
+        "target_city": "上海",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1
+      },
+      "tags": [
+        "budget-boundary"
+      ],
+      "id": "v2-intent-089",
+      "task": "intent_slot"
+    },
+    "prediction": {
+      "id": "v2-intent-089",
+      "task": "intent_slot",
+      "tool_success": null,
+      "retried": false,
+      "latency_ms": 527.149,
+      "route_correct": true,
+      "expected_slots": {
+        "start_city": "?",
+        "target_city": "上海",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1
+      },
+      "predicted_slots": {
+        "start_city": "上海",
+        "target_city": "上海",
+        "days": 1,
+        "budget": 100,
+        "people_number": 1,
+        "overall_budget": 100
+      },
+      "predicted_route": "travel_agent",
+      "raw_slot_outputs": [
+        "出发:上海\n目的:上海\n天数:1\n预算:50\n人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-003",
+      "query": "北京走起！从成都过去，玩3天，3人预算1600块，有没有安排？",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 1600,
+        "people_number": 3
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-003",
+      "task": "plan",
+      "tool_success": false,
+      "retried": true,
+      "latency_ms": 768.52,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 2,
+      "predicted_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 1600,
+        "people_number": 3,
+        "overall_budget": 1600
+      },
+      "plan": {
+        "itinerary": [],
+        "total_cost": 0,
+        "nodes": 3690
+      },
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？",
+      "raw_slot_outputs": [
+        "出发:成都\n目的:北京\n天数:3\n预算:1600\n人数:3"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-004",
+      "query": "帮俺整份成都到北京的旅游计画呗，4天1人，一共1800元。",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 4,
+        "budget": 1800,
+        "people_number": 1
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-004",
+      "task": "plan",
+      "tool_success": false,
+      "retried": true,
+      "latency_ms": 737.195,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 2,
+      "predicted_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 4,
+        "budget": 1800,
+        "people_number": 1,
+        "overall_budget": 1800
+      },
+      "plan": {
+        "itinerary": [],
+        "total_cost": 0,
+        "nodes": 3690
+      },
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？",
+      "raw_slot_outputs": [
+        "出发:成都\n目的:北京\n天数:4\n预算:1800\n人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "plan",
+    "gold": {
+      "id": "v2-plan-007",
+      "query": "成都→北京 / 3天 / 1人 / 合计2400元，怎么安排行程合适？",
+      "slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 2400,
+        "people_number": 1
+      },
+      "scenario": "normal",
+      "expected_feasible": true,
+      "task": "plan"
+    },
+    "prediction": {
+      "id": "v2-plan-007",
+      "task": "plan",
+      "tool_success": false,
+      "retried": true,
+      "latency_ms": 756.471,
+      "planning_success": false,
+      "budget_overrun": false,
+      "time_conflict": false,
+      "attempts": 2,
+      "predicted_slots": {
+        "start_city": "成都",
+        "target_city": "北京",
+        "days": 3,
+        "budget": 2400,
+        "people_number": 1,
+        "overall_budget": 2400
+      },
+      "plan": {
+        "itinerary": [],
+        "total_cost": 0,
+        "nodes": 3690
+      },
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？",
+      "raw_slot_outputs": [
+        "出发:成都\n目的:北京\n天数:3\n预算:2400\n人数:1"
+      ]
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "wrong_abstention",
+    "gold": {
+      "query": "北京故宫明天的实时余票是多少？",
+      "relevant_ids": [],
+      "answer": "资料中没有实时信息",
+      "answerable": false,
+      "id": "v2-rag-041",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-041",
+      "task": "rag",
+      "tool_success": null,
+      "retried": true,
+      "latency_ms": 714.298,
+      "relevant_ids": [],
+      "retrieved_ids": [
+        "doc-91a726dbbb57ee21a999cbef"
+      ],
+      "abstained": false,
+      "attempts": 2,
+      "raw_retrieved_ids": [
+        "doc-91a726dbbb57ee21a999cbef",
+        "doc-806845af3d1acc70aec11a4a",
+        "doc-9fdf318a1f232038b47f935f",
+        "doc-6f1c14a52535ba967edd5f2e",
+        "doc-d61f7956db7cd1a3bb90466d"
+      ],
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "wrong_abstention",
+    "gold": {
+      "query": "上海外滩此刻有多少游客？",
+      "relevant_ids": [],
+      "answer": "资料中没有实时信息",
+      "answerable": false,
+      "id": "v2-rag-042",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-042",
+      "task": "rag",
+      "tool_success": null,
+      "retried": true,
+      "latency_ms": 828.847,
+      "relevant_ids": [],
+      "retrieved_ids": [
+        "doc-d61f7956db7cd1a3bb90466d",
+        "doc-91a726dbbb57ee21a999cbef",
+        "doc-fd77d6620437b34d64b7528c",
+        "doc-96f4b476f1efca71db30a770"
+      ],
+      "abstained": false,
+      "attempts": 2,
+      "raw_retrieved_ids": [
+        "doc-d61f7956db7cd1a3bb90466d",
+        "doc-91a726dbbb57ee21a999cbef",
+        "doc-fd77d6620437b34d64b7528c",
+        "doc-96f4b476f1efca71db30a770",
+        "doc-0a8f675c8726df43326c6f4c"
+      ],
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？"
+    }
+  },
+  {
+    "experiment": "base_rag_diagnostic",
+    "category": "wrong_abstention",
+    "gold": {
+      "query": "重庆今晚哪家酒店最低价？",
+      "relevant_ids": [],
+      "answer": "资料中没有实时信息",
+      "answerable": false,
+      "id": "v2-rag-045",
+      "task": "rag"
+    },
+    "prediction": {
+      "id": "v2-rag-045",
+      "task": "rag",
+      "tool_success": null,
+      "retried": true,
+      "latency_ms": 665.249,
+      "relevant_ids": [],
+      "retrieved_ids": [
+        "doc-6f1c14a52535ba967edd5f2e"
+      ],
+      "abstained": false,
+      "attempts": 2,
+      "raw_retrieved_ids": [
+        "doc-6f1c14a52535ba967edd5f2e",
+        "doc-9fdf318a1f232038b47f935f",
+        "doc-fd77d6620437b34d64b7528c",
+        "doc-91a726dbbb57ee21a999cbef",
+        "doc-96f4b476f1efca71db30a770"
+      ],
+      "response": "抱歉，没太理解你的意思。你是想规划旅行行程，还是记一笔账或查账单？"
+    }
+  }
+]

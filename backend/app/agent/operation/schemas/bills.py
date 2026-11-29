@@ -1,9 +1,13 @@
+from decimal import Decimal
+
 from pydantic import BaseModel, Field
 
 #agent工具校验
 class BillItem(BaseModel):
-    amount: float = Field(description="消费金额")
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2, description="消费金额")
     category: int = Field(
+        ge=1,
+        le=5,
         description=
                     """
                     消费分类：
@@ -18,4 +22,4 @@ class BillItem(BaseModel):
 
 class BillInput(BaseModel):
     city_name: str = Field(description="消费所在城市")
-    bills: list[BillItem] = Field(description="消费明细列表，支持一次记多笔")
+    bills: list[BillItem] = Field(min_length=1, max_length=50, description="消费明细列表，支持一次记多笔")

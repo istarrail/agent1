@@ -8,6 +8,8 @@ from app.agent.utils.config_handler import model_config
 import httpx
 import requests as req
 
+REQUEST_TIMEOUT = (10, 120)  # (连接超时, 响应读取超时)，单位为秒
+
 # 自定义传输层，兼容 llama.cpp 的 HTTP 服务, 本地模型
 class RequestsTransport(httpx.BaseTransport):
     """用 requests 替代 httpx 的 HTTP 传输层，兼容 llama.cpp 的 HTTP 服务。"""
@@ -22,7 +24,7 @@ class RequestsTransport(httpx.BaseTransport):
             url=str(request.url),
             headers=headers,
             data=request.content,
-            timeout=httpx.Timeout(120).connect,
+            timeout=REQUEST_TIMEOUT,
         )
         return httpx.Response(
             status_code=resp.status_code,

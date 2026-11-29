@@ -37,6 +37,7 @@ class TripsService:
     
     #删除旅行
     async def delete_trip(self, user_id: int, trip_id: int):
+        await self.get_trip(user_id, trip_id)
         # 检查旅行下是否有账单
         bills = await self.bills_repo.get_trip_bills(trip_id)
         if bills:

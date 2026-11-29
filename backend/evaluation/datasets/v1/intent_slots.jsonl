@@ -1,0 +1,150 @@
+{"id": "is-plan-001", "query": "1个人从北京去深圳玩1天，预算1500元", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 1500, "people_number": 1}}
+{"id": "is-plan-002", "query": "2个人从上海去杭州玩2天，预算1600元", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 2, "budget": 1600, "people_number": 2}}
+{"id": "is-plan-003", "query": "3个人从广州去成都玩3天，预算1700元", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "成都", "days": 3, "budget": 1700, "people_number": 3}}
+{"id": "is-plan-004", "query": "4个人从深圳去重庆玩4天，预算1800元", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 1800, "people_number": 4}}
+{"id": "is-plan-005", "query": "1个人从杭州去南京玩5天，预算1900元", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "南京", "days": 5, "budget": 1900, "people_number": 1}}
+{"id": "is-plan-006", "query": "2个人从成都去武汉玩1天，预算2000元", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "武汉", "days": 1, "budget": 2000, "people_number": 2}}
+{"id": "is-plan-007", "query": "3个人从重庆去长沙玩2天，预算2100元", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "长沙", "days": 2, "budget": 2100, "people_number": 3}}
+{"id": "is-plan-008", "query": "4个人从南京去北京玩3天，预算2200元", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "北京", "days": 3, "budget": 2200, "people_number": 4}}
+{"id": "is-plan-009", "query": "1个人从武汉去上海玩4天，预算2300元", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "上海", "days": 4, "budget": 2300, "people_number": 1}}
+{"id": "is-plan-010", "query": "2个人从长沙去广州玩5天，预算2400元", "intent": "travel_agent", "slots": {"start_city": "长沙", "target_city": "广州", "days": 5, "budget": 2400, "people_number": 2}}
+{"id": "is-plan-011", "query": "3个人从北京去深圳玩1天，预算2500元", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 2500, "people_number": 3}}
+{"id": "is-plan-012", "query": "4个人从上海去杭州玩2天，预算2600元", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 2, "budget": 2600, "people_number": 4}}
+{"id": "is-plan-013", "query": "1个人从广州去成都玩3天，预算2700元", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "成都", "days": 3, "budget": 2700, "people_number": 1}}
+{"id": "is-plan-014", "query": "2个人从深圳去重庆玩4天，预算2800元", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 2800, "people_number": 2}}
+{"id": "is-plan-015", "query": "3个人从杭州去南京玩5天，预算2900元", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "南京", "days": 5, "budget": 2900, "people_number": 3}}
+{"id": "is-plan-016", "query": "4个人从成都去武汉玩1天，预算3000元", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "武汉", "days": 1, "budget": 3000, "people_number": 4}}
+{"id": "is-plan-017", "query": "1个人从重庆去长沙玩2天，预算3100元", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "长沙", "days": 2, "budget": 3100, "people_number": 1}}
+{"id": "is-plan-018", "query": "2个人从南京去北京玩3天，预算3200元", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "北京", "days": 3, "budget": 3200, "people_number": 2}}
+{"id": "is-plan-019", "query": "3个人从武汉去上海玩4天，预算3300元", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "上海", "days": 4, "budget": 3300, "people_number": 3}}
+{"id": "is-plan-020", "query": "4个人从长沙去广州玩5天，预算3400元", "intent": "travel_agent", "slots": {"start_city": "长沙", "target_city": "广州", "days": 5, "budget": 3400, "people_number": 4}}
+{"id": "is-plan-021", "query": "1个人从北京去深圳玩1天，预算3500元", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 3500, "people_number": 1}}
+{"id": "is-plan-022", "query": "2个人从上海去杭州玩2天，预算3600元", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 2, "budget": 3600, "people_number": 2}}
+{"id": "is-plan-023", "query": "3个人从广州去成都玩3天，预算3700元", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "成都", "days": 3, "budget": 3700, "people_number": 3}}
+{"id": "is-plan-024", "query": "4个人从深圳去重庆玩4天，预算3800元", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 3800, "people_number": 4}}
+{"id": "is-plan-025", "query": "1个人从杭州去南京玩5天，预算3900元", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "南京", "days": 5, "budget": 3900, "people_number": 1}}
+{"id": "is-plan-026", "query": "2个人从成都去武汉玩1天，预算4000元", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "武汉", "days": 1, "budget": 4000, "people_number": 2}}
+{"id": "is-plan-027", "query": "3个人从重庆去长沙玩2天，预算4100元", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "长沙", "days": 2, "budget": 4100, "people_number": 3}}
+{"id": "is-plan-028", "query": "4个人从南京去北京玩3天，预算4200元", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "北京", "days": 3, "budget": 4200, "people_number": 4}}
+{"id": "is-plan-029", "query": "1个人从武汉去上海玩4天，预算4300元", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "上海", "days": 4, "budget": 4300, "people_number": 1}}
+{"id": "is-plan-030", "query": "2个人从长沙去广州玩5天，预算4400元", "intent": "travel_agent", "slots": {"start_city": "长沙", "target_city": "广州", "days": 5, "budget": 4400, "people_number": 2}}
+{"id": "is-plan-031", "query": "3个人从北京去深圳玩1天，预算4500元", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 4500, "people_number": 3}}
+{"id": "is-plan-032", "query": "4个人从上海去杭州玩2天，预算4600元", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 2, "budget": 4600, "people_number": 4}}
+{"id": "is-plan-033", "query": "1个人从广州去成都玩3天，预算4700元", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "成都", "days": 3, "budget": 4700, "people_number": 1}}
+{"id": "is-plan-034", "query": "2个人从深圳去重庆玩4天，预算4800元", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 4800, "people_number": 2}}
+{"id": "is-plan-035", "query": "3个人从杭州去南京玩5天，预算4900元", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "南京", "days": 5, "budget": 4900, "people_number": 3}}
+{"id": "is-plan-036", "query": "4个人从成都去武汉玩1天，预算5000元", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "武汉", "days": 1, "budget": 5000, "people_number": 4}}
+{"id": "is-plan-037", "query": "1个人从重庆去长沙玩2天，预算5100元", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "长沙", "days": 2, "budget": 5100, "people_number": 1}}
+{"id": "is-plan-038", "query": "2个人从南京去北京玩3天，预算5200元", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "北京", "days": 3, "budget": 5200, "people_number": 2}}
+{"id": "is-plan-039", "query": "3个人从武汉去上海玩4天，预算5300元", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "上海", "days": 4, "budget": 5300, "people_number": 3}}
+{"id": "is-plan-040", "query": "4个人从长沙去广州玩5天，预算5400元", "intent": "travel_agent", "slots": {"start_city": "长沙", "target_city": "广州", "days": 5, "budget": 5400, "people_number": 4}}
+{"id": "is-plan-041", "query": "1个人从北京去深圳玩1天，预算5500元", "intent": "travel_agent", "slots": {"start_city": "北京", "target_city": "深圳", "days": 1, "budget": 5500, "people_number": 1}}
+{"id": "is-plan-042", "query": "2个人从上海去杭州玩2天，预算5600元", "intent": "travel_agent", "slots": {"start_city": "上海", "target_city": "杭州", "days": 2, "budget": 5600, "people_number": 2}}
+{"id": "is-plan-043", "query": "3个人从广州去成都玩3天，预算5700元", "intent": "travel_agent", "slots": {"start_city": "广州", "target_city": "成都", "days": 3, "budget": 5700, "people_number": 3}}
+{"id": "is-plan-044", "query": "4个人从深圳去重庆玩4天，预算5800元", "intent": "travel_agent", "slots": {"start_city": "深圳", "target_city": "重庆", "days": 4, "budget": 5800, "people_number": 4}}
+{"id": "is-plan-045", "query": "1个人从杭州去南京玩5天，预算5900元", "intent": "travel_agent", "slots": {"start_city": "杭州", "target_city": "南京", "days": 5, "budget": 5900, "people_number": 1}}
+{"id": "is-plan-046", "query": "2个人从成都去武汉玩1天，预算6000元", "intent": "travel_agent", "slots": {"start_city": "成都", "target_city": "武汉", "days": 1, "budget": 6000, "people_number": 2}}
+{"id": "is-plan-047", "query": "3个人从重庆去长沙玩2天，预算6100元", "intent": "travel_agent", "slots": {"start_city": "重庆", "target_city": "长沙", "days": 2, "budget": 6100, "people_number": 3}}
+{"id": "is-plan-048", "query": "4个人从南京去北京玩3天，预算6200元", "intent": "travel_agent", "slots": {"start_city": "南京", "target_city": "北京", "days": 3, "budget": 6200, "people_number": 4}}
+{"id": "is-plan-049", "query": "1个人从武汉去上海玩4天，预算6300元", "intent": "travel_agent", "slots": {"start_city": "武汉", "target_city": "上海", "days": 4, "budget": 6300, "people_number": 1}}
+{"id": "is-plan-050", "query": "2个人从长沙去广州玩5天，预算6400元", "intent": "travel_agent", "slots": {"start_city": "长沙", "target_city": "广州", "days": 5, "budget": 6400, "people_number": 2}}
+{"id": "is-op-001", "query": "我在北京打车花了20元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-002", "query": "我在上海打车花了23元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-003", "query": "我在广州打车花了26元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-004", "query": "我在深圳打车花了29元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-005", "query": "我在杭州打车花了32元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-006", "query": "我在成都打车花了35元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-007", "query": "我在重庆打车花了38元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-008", "query": "我在南京打车花了41元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-009", "query": "我在武汉打车花了44元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-010", "query": "我在长沙打车花了47元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-011", "query": "我在北京打车花了50元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-012", "query": "我在上海打车花了53元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-013", "query": "我在广州打车花了56元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-014", "query": "我在深圳打车花了59元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-015", "query": "我在杭州打车花了62元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-016", "query": "我在成都打车花了65元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-017", "query": "我在重庆打车花了68元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-018", "query": "我在南京打车花了71元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-019", "query": "我在武汉打车花了74元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-020", "query": "我在长沙打车花了77元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-021", "query": "我在北京打车花了80元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-022", "query": "我在上海打车花了83元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-023", "query": "我在广州打车花了86元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-024", "query": "我在深圳打车花了89元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-025", "query": "我在杭州打车花了92元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-026", "query": "我在成都打车花了95元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-027", "query": "我在重庆打车花了98元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-028", "query": "我在南京打车花了101元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-029", "query": "我在武汉打车花了104元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-030", "query": "我在长沙打车花了107元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-031", "query": "我在北京打车花了110元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-032", "query": "我在上海打车花了113元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-033", "query": "我在广州打车花了116元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-034", "query": "我在深圳打车花了119元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-035", "query": "我在杭州打车花了122元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-036", "query": "我在成都打车花了125元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-037", "query": "我在重庆打车花了128元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-038", "query": "我在南京打车花了131元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-039", "query": "我在武汉打车花了134元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-040", "query": "我在长沙打车花了137元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-041", "query": "我在北京打车花了140元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-042", "query": "我在上海打车花了143元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-043", "query": "我在广州打车花了146元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-044", "query": "我在深圳打车花了149元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-045", "query": "我在杭州打车花了152元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-046", "query": "我在成都打车花了155元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-047", "query": "我在重庆打车花了158元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-048", "query": "我在南京打车花了161元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-049", "query": "我在武汉打车花了164元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-op-050", "query": "我在长沙打车花了167元，帮我记账", "intent": "operation_agent", "slots": {}}
+{"id": "is-chat-001", "query": "今天心情不错", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-002", "query": "你是谁", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-003", "query": "给我讲个笑话", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-004", "query": "最近有点累", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-005", "query": "早上好", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-006", "query": "晚安", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-007", "query": "谢谢你", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-008", "query": "你会做什么", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-009", "query": "陪我聊聊天", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-010", "query": "我想休息一下", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-011", "query": "今天心情不错", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-012", "query": "你是谁", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-013", "query": "给我讲个笑话", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-014", "query": "最近有点累", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-015", "query": "早上好", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-016", "query": "晚安", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-017", "query": "谢谢你", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-018", "query": "你会做什么", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-019", "query": "陪我聊聊天", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-020", "query": "我想休息一下", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-021", "query": "今天心情不错", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-022", "query": "你是谁", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-023", "query": "给我讲个笑话", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-024", "query": "最近有点累", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-025", "query": "早上好", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-026", "query": "晚安", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-027", "query": "谢谢你", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-028", "query": "你会做什么", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-029", "query": "陪我聊聊天", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-030", "query": "我想休息一下", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-031", "query": "今天心情不错", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-032", "query": "你是谁", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-033", "query": "给我讲个笑话", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-034", "query": "最近有点累", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-035", "query": "早上好", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-036", "query": "晚安", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-037", "query": "谢谢你", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-038", "query": "你会做什么", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-039", "query": "陪我聊聊天", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-040", "query": "我想休息一下", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-041", "query": "今天心情不错", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-042", "query": "你是谁", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-043", "query": "给我讲个笑话", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-044", "query": "最近有点累", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-045", "query": "早上好", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-046", "query": "晚安", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-047", "query": "谢谢你", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-048", "query": "你会做什么", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-049", "query": "陪我聊聊天", "intent": "chat_agent", "slots": {}}
+{"id": "is-chat-050", "query": "我想休息一下", "intent": "chat_agent", "slots": {}}

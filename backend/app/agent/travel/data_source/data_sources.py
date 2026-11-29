@@ -6,6 +6,7 @@
 """
 import json, asyncio
 from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import pandas as pd
 from app.agent.travel.data_source.amap_client import AmapClient
@@ -124,39 +125,76 @@ async def load_hotels(city: str, max_price: float = 9999) -> pd.DataFrame:
 
 
 TRANSPORT_FILE = DATA_DIR / "transport.json"
+CHINA_TIME = timezone(timedelta(hours=8))
+RAIL_CACHE_TTL = timedelta(minutes=30)
 
 
-async def load_transport(from_city: str, to_city: str) -> pd.DataFrame:
-    """本地有→直接用 | 本地没有→12306→追加 JSON→返回"""
+def _usable_rides(rows: list[dict]) -> list[dict]:
+    # The planner uses a single-day timeline for each intercity leg.
+    return [
+        row for row in rows
+        if isinstance(row.get("Cost"), (int, float)) and 0 < row["Cost"] < float("inf")
+        and isinstance(row.get("BeginTime"), str) and isinstance(row.get("EndTime"), str)
+        and row["BeginTime"] < row["EndTime"]
+        and (not isinstance(row.get("Duration"), str) or row["Duration"] < "24:00")
+    ]
+
+
+def _recent_rail_quote(row: dict, now: datetime) -> bool:
+    try:
+        age = now - datetime.fromisoformat(row["queried_at"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return timedelta(0) <= age <= RAIL_CACHE_TTL
+
+
+async def load_transport(from_city: str, to_city: str, travel_date: date | None = None) -> pd.DataFrame:
+    """Reuse fresh quotes for the requested date, otherwise label route history as reference."""
     key = f"{from_city}→{to_city}"
+    now = datetime.now(CHINA_TIME)
+    today = now.date()
+    last_bookable = today + timedelta(days=14)
+    requested = travel_date.isoformat() if travel_date else None
     async with _lock:
-        cache = _read_json(TRANSPORT_FILE)
-        local = [d for d in cache if d.get("_key") == key]
-        if local:
-            logger.info(f"[交通] {key}: 本地 {len(local)} 条")
-            df = pd.DataFrame(local)
-            if "_key" in df.columns:
-                df = df.drop(columns=["_key"])
-        else:
-            from app.agent.travel.data_source.transport_client import search_trains
-            from datetime import date, timedelta
-            # 12306 提前15天预售，搜14天后的，车次最全
-            day = (date.today() + timedelta(days=14)).strftime("%Y-%m-%d")
-            df = await search_trains(from_city, to_city, day)
-            if df.empty:
-                return df
-            records = df.to_dict(orient="records")
-            for r in records:
-                r["_key"] = key
-            cache.extend(records)
-            _write_json(TRANSPORT_FILE, cache)
-            logger.info(f"[交通] {key}: 新增 {len(records)} 条")
+        route = _usable_rides([row for row in _read_json(TRANSPORT_FILE) if row.get("_key") == key])
 
-        # 字段统一: 规划引擎使用小写字段名
-        for old_n, new_n in {"StartCity": "start_city", "EndCity": "end_city"}.items():
-            if old_n in df.columns:
-                df[new_n] = df[old_n]
-        tid = "TrainID" if "TrainID" in df.columns else "train_id"
-        if tid in df.columns:
-            df["transport_type"] = df[tid].apply(lambda x: "airplane" if str(x).startswith("FL") else "train")
-        return df
+    in_window = travel_date is not None and today <= travel_date <= last_bookable
+    records = [row for row in route if in_window and row.get("service_date") == requested
+               and _recent_rail_quote(row, now)]
+    verified = bool(records)
+    if not records and (in_window or (travel_date is None and not route)):
+        from app.agent.travel.data_source.transport_client import search_trains
+
+        query_date = requested or last_bookable.isoformat()
+        df = await search_trains(from_city, to_city, query_date)
+        queried_at = datetime.now(CHINA_TIME).isoformat(timespec="seconds")
+        records = [
+            {**row, "_key": key, "service_date": query_date, "queried_at": queried_at}
+            for row in _usable_rides(df.to_dict("records"))
+        ]
+        if records:
+            verified = in_window
+            async with _lock:
+                cache = [row for row in _read_json(TRANSPORT_FILE)
+                         if (row.get("_key"), row.get("service_date")) != (key, query_date)]
+                _write_json(TRANSPORT_FILE, cache + records)
+
+    if not records and route:
+        latest = max(route, key=lambda row: (
+            row.get("service_date") == requested and requested is not None, row.get("queried_at") or ""
+        ))
+        records = [row for row in route if row.get("service_date") == latest.get("service_date")]
+
+    df = pd.DataFrame([
+        {**row, "transport_status": "date_matched" if verified else "reference"}
+        for row in records
+    ])
+    for old_name, name in {"StartCity": "start_city", "EndCity": "end_city"}.items():
+        if old_name in df:
+            df[name] = df[old_name]
+    train_id = "TrainID" if "TrainID" in df else "train_id"
+    if train_id in df:
+        df["transport_type"] = df[train_id].map(
+            lambda number: "airplane" if str(number).startswith("FL") else "train"
+        )
+    return df

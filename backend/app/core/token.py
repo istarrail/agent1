@@ -86,8 +86,11 @@ class AuthHandler(metaclass=SingletonMeta):
             raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="Token不可用")
         
     def auth_access_denpendency(self, auth: HTTPAuthorizationCredentials = Security(security)):
+        if auth is None:
+            raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="缺少认证凭证")
         return self.decode_access_token(auth.credentials)
     
     def auth_refresh_denpendency(self, auth: HTTPAuthorizationCredentials = Security(security)):
+        if auth is None:
+            raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="缺少认证凭证")
         return self.decode_refresh_token(auth.credentials)
-    

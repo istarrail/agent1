@@ -1,0 +1,2 @@
+# Preserve prediction evidence bytes and recorded SHA256 across checkouts.
+*.jsonl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

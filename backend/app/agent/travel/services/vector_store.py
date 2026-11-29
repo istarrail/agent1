@@ -8,6 +8,7 @@ from app.agent.utils.path_tool import get_abs_path
 from app.agent.utils.file_handler import txt_loader_by_city, pdf_loader, csv_loader, listdir_with_allowed_type, get_file_md5_hex
 from app.agent.utils.logger_handler import logger
 from langchain_core.documents import Document
+from app.agent.travel.services.document_ids import identify_documents
 
 
 class VectorStoreService:
@@ -75,16 +76,14 @@ class VectorStoreService:
             tuple(chroma_config["allow_knowledge_file_type"])
         )
 
-        # 分文件增量更新：每个文件独立，md5 变了就清空该文件旧数据再重新摄入
+        # 分文件增量更新：先成功写入新版本，再删除旧 chunk，失败保留旧数据。
         for path in allowed_file_path:
             md5_hex = get_file_md5_hex(path)
-            if self._check_md5_hex(md5_hex):
+            existing = self.vector_store.get(where={'source': path}, include=['metadatas'])
+            if existing['ids'] and all(m.get('content_hash') == md5_hex and m.get('chunk_id') for m in existing['metadatas']):
                 logger.info(f"[加载知识库] {path}内容已存在, 跳过")
                 continue
             try:
-                # 清空该文件的旧数据（按 source 过滤），只更新这个文件
-                self.vector_store.delete(where={"source": path})
-
                 documents: list[Document] = get_file_dociuments(path)
                 if not documents:
                     logger.warning(f"[加载知识库] {path}内容为空, 跳过")
@@ -102,7 +101,14 @@ class VectorStoreService:
                     logger.warning(f"[加载知识库] {path}内容分割为空, 跳过")
                     continue
                 #将内容存进向量库
-                self.vector_store.add_documents(final_documents)
+                identify_documents(final_documents, path)
+                for doc in final_documents:
+                    doc.metadata['content_hash'] = md5_hex
+                new_ids = [doc.metadata['chunk_id'] for doc in final_documents]
+                self.vector_store.add_documents(final_documents, ids=new_ids)
+                stale_ids = set(existing['ids']) - set(new_ids)
+                if stale_ids:
+                    self.vector_store.delete(ids=sorted(stale_ids))
                 #保存md5, 避免重复加载
                 self._save_md5_hex(md5_hex)
                 logger.info(f"[加载知识库] {path}内容已保存")

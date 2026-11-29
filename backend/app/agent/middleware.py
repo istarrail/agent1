@@ -7,6 +7,11 @@ from typing import Callable
 from app.agent.utils.logger_handler import logger
 from langchain.agents import AgentState
 from langgraph.runtime import Runtime
+from contextvars import ContextVar
+from time import perf_counter
+
+
+request_id = ContextVar("agent_request_id", default="-")
 
 
 #强制路由层必须调用工具(只看意图, 不许直接回答)。
@@ -43,8 +48,8 @@ async def harness_route(request, handler):
             return ModelResponse(result=[AIMessage(content=answer)])
         # 失败: 原样抛给外层重启
         if last.content.startswith(FAIL_PREFIX):
-            _, agent_name, reason = last.content.split("::", 2)
-            logger.warning(f"[harness] {agent_name} 失败({reason}), 交给外层重启")
+            _, agent_name, _ = last.content.split("::", 2)
+            logger.warning("[harness] agent=%s result=reroute", agent_name)
             return ModelResponse(result=[AIMessage(content=last.content)])
     return await handler(request)
 
@@ -57,15 +62,18 @@ async def monitor_tool(
     handler: Callable[[ToolCallRequest], ToolMessage | Command],
 ) -> ToolMessage | Command:
 
-    logger.info(f"[tool_monitor] 执行工具: {request.tool_call["name"]}")
-    logger.info(f"[tool_monitor] 传入参数: {request.tool_call["args"]}")
+    started = perf_counter()
+    name = request.tool_call["name"]
     try:
         result = await handler(request)
-        logger.info(f"[tool_monitor] 工具{request.tool_call["name"]}调用成功")
-        return result
-    except Exception as e:
-        logger.error(f"[tool_monitor] 工具执行异常: 原因: {str(e)}")
-        raise e
+    except Exception as error:
+        logger.warning("[tool] request=%s name=%s result=%s ms=%.1f",
+                       request_id.get(), name, type(error).__name__, (perf_counter() - started) * 1000)
+        raise
+    logger.info("[tool] request=%s name=%s result=%s ms=%.1f",
+                request_id.get(), name, getattr(result, "status", None) or "returned",
+                (perf_counter() - started) * 1000)
+    return result
 
 
 #在模型执行前输出日志
@@ -77,6 +85,5 @@ def log_before_model(
     runtime: Runtime,
 ):
     logger.info(f"[log_before_model]即将调用模型, 带有{len(state["messages"])}条信息")
-    logger.debug(f"[log_before_model] {type(state["messages"][-1]).__name__}: {state["messages"][-1].content.strip()}")
 
     return None

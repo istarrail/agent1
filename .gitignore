@@ -1,22 +1,52 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-
-# 环境变量与密钥(绝不提交)
+# Local environment and credentials
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
 
-# 日志与本地数据库(运行时API拉取的缓存数据, 不公开)
-backend/app/data/
-backend/docs/
-backend/.vscode
-*.log
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local data, model weights, and runtime output
+/backend/app/data/
+/backend/app/agent/md5.text
+/backend/docs/
+/backend/evaluation/results/
+/backend/evaluation/ablations.local.yml
 chroma_db/
+*.db
+*.sqlite
+*.sqlite3
+*.gguf
+*.safetensors
+*.log
+.tmp/
+.tmp_pytest*/
 
-# 前端
+# Web and Flutter build artifacts
 node_modules/
-frontend/build/
-frontend/.dart_tool/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+/web/.live-fixture.json
+*.tsbuildinfo
+/frontend/build/
+/frontend/.dart_tool/
+/frontend/android/build/
+/frontend/android/app/build/
+/frontend/android/local.properties
 
-# 系统文件
+# Local editor and OS files
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db

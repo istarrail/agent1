@@ -1,7 +1,7 @@
 """
 时间轴模型: 内部一律用"当天分钟数"计时, 输出前再转回 HH:MM 字符串。
 搜索策略: (去程×回程×酒店) 的每个组合做一次按天填槽的回溯搜索,
-收集可行方案后取"预算内花费最充分"的一个; 全部失败时给出兜底方案。
+收集可行方案后取预算内花费最充分的一个。
 """
 
 import math
@@ -18,8 +18,6 @@ DAY_RETRY_CAP = 3000
 TOTAL_RETRY_CAP = 10000
 # 最多收集的可行方案数
 PLAN_CAP = 30
-# 预算浮动比例(0.2 = 允许超出预算20%)
-BUDGET_TOLERANCE = 0.2
 
 # 一天的时间锚点(单位: 小时, 想改几点直接改数字)
 BREAKFAST_T = 8        # 08:00 早餐
@@ -86,12 +84,17 @@ def _ceil_div(a, b):
     return -(-int(a) // int(b))
 
 
+def activity_cost(activities):
+    return round(sum(a.get("cost", 0) + sum(t.get("cost", 0) for t in a.get("transports", []))
+                     for a in activities), 2)
+
+
 #行程规划引擎: (去程×回程×酒店)组合搜索 + 按天填槽回溯
 #对外接口: Planner(cons, data).search() -> (ok, 行程天列表 或 空方案dict)
 class Planner:
 
     #初始化: 解析约束, 数据转为记录列表, 划分子预算
-    def __init__(self, cons, data):
+    def __init__(self, cons, data, require_all_required=True):
         self.t0 = time.time()
         self.nodes = 0        # 搜索节点数(诊断用)
         self.bt = 0           # 全局回溯计数(诊断用)
@@ -104,6 +107,8 @@ class Planner:
         self.days = max(1, int(cons["days"]))
         self.people = max(1, int(cons.get("people_number", 1)))
         self.budget = float(cons.get("overall_budget") or 0)
+        self.required_attractions = frozenset(cons.get("required_attractions", ()))
+        self.require_all_required = require_all_required
         self.split = self._split_budget()
 
         self.attractions = self._load_pois(data.get("attractions"), with_stay=True)
@@ -115,7 +120,7 @@ class Planner:
 
         self.rides_out = self._load_rides(data.get("intercity_transport"), self.cons_start, self.cons_target)
         self.rides_back = self._load_rides(data.get("intercity_transport"), self.cons_target, self.cons_start)
-        self.same_city = self.cons_start == self.cons_target or (not self.rides_out and not self.rides_back)
+        self.same_city = self.cons_start == self.cons_target
         if self.same_city:
             self.rides_out = self.rides_back = []
 
@@ -182,7 +187,9 @@ class Planner:
             if no is None or (isinstance(no, float) and math.isnan(no)):
                 no = r.get("FlightID")
             kind = "train" if r.get("transport_type") == "train" else "airplane"
-            out.append({"kind": kind, "no": "" if no is None else str(no),
+            metadata = {key: r[key] for key in ("service_date", "queried_at", "transport_status")
+                        if isinstance(r.get(key), str)}
+            out.append({**metadata, "kind": kind, "no": "" if no is None else str(no),
                         "begin": begin, "end": end,
                         "cost": float(r.get("Cost") or 0),
                         "from": str(r.get("From", sc)), "to": str(r.get("To", tc))})
@@ -193,13 +200,29 @@ class Planner:
     #对外搜索入口: 同城走单组合, 跨城遍历(去程×回程×酒店)组合择优
     def search(self):
         self.deadline = self.t0 + TIME_LIMIT
+        missing = self.required_attractions - {a["name"] for a in self.attractions}
+        if missing and self.require_all_required:
+            return False, self._empty("当前目的地数据未找到必去景点：" + "、".join(sorted(missing)))
+        if not self.same_city and not (self.rides_out and self.rides_back):
+            return False, self._empty("缺少可用的往返交通数据，暂时无法规划跨城行程。")
         if self.same_city:
-            plan, cost, complete = self._trip(None, None, None)
-            if plan and complete:
-                return True, plan
+            hotels = self._hotel_order() if self.days > 1 else [None]
+            best, best_cost = None, -1.0
+            for hotel in hotels:
+                if self._capped():
+                    break
+                plan, cost, complete = self._trip(None, None, hotel)
+                if plan and complete:
+                    self.plans_found += 1
+                    if cost > best_cost:
+                        best, best_cost = plan, cost
+                    if self.plans_found >= PLAN_CAP:
+                        break
+            if best:
+                return True, best
             return False, self._empty()
 
-        best, best_cost, rescue = None, -1.0, None
+        best, best_cost = None, -1.0
         for go in self._rank_out():
             if self._capped():
                 break
@@ -215,12 +238,9 @@ class Planner:
                     plan, cost, complete = self._trip(go, back, hotel)
                     if plan is None:
                         continue
-                    if cost <= self.budget * (1 + BUDGET_TOLERANCE):
-                        self.plans_found += 1
-                        if cost > best_cost:
-                            best, best_cost = plan, cost
-                    elif rescue is None:
-                        rescue = plan        # 超预算的完整方案留作兜底
+                    self.plans_found += 1
+                    if cost > best_cost:
+                        best, best_cost = plan, cost
                     if self.plans_found >= PLAN_CAP:
                         break
                 if self.plans_found >= PLAN_CAP:
@@ -229,8 +249,6 @@ class Planner:
                 break
         if best:
             return True, best
-        if rescue:
-            return True, rescue
         return False, self._empty()
 
     #超时/回溯/方案数 三项上限检查, 触发任一即停止搜索
@@ -279,10 +297,14 @@ class Planner:
         return merged
 
     #空方案兜底
-    def _empty(self):
+    def _empty(self, warning=None):
         return {"people_number": self.people,
                 "start_city": self.cons_start, "target_city": self.cons_target,
-                "itinerary": []}
+                "itinerary": [],
+                "warning": warning or (
+                    "在搜索限制内没有找到符合预算、时间和必去景点要求的行程。"
+                    if self.required_attractions else "在搜索限制内没有找到符合预算和时间要求的行程。"
+                )}
 
     # ═══════════════ 单次组合的行程 ═══════════════
 
@@ -294,7 +316,7 @@ class Planner:
         rooms = max(1, _ceil_div(self.people, hotel["beds"])) if hotel else 1
         hotel_cost = hotel["price"] * rooms * (self.days - 1) if hotel and self.days > 1 else 0
         inter_cost = (go["cost"] + back["cost"]) * self.people if go else 0
-        if self.budget and hotel_cost + inter_cost > self.budget * (1 + BUDGET_TOLERANCE):
+        if round(hotel_cost + inter_cost, 2) > self.budget:
             self.bt += 1
             return None, 0, False
 
@@ -305,10 +327,11 @@ class Planner:
         # 第一天初始活动与状态
         acts0, now0, place0 = [], 0, self.cons_target
         if go:
-            first = {"type": go["kind"], "position": go["from"],
+            first = {key: go[key] for key in ("service_date", "queried_at", "transport_status") if key in go}
+            first.update({"type": go["kind"], "position": go["from"],
                      "price": go["cost"], "cost": go["cost"] * self.people,
                      "start_time": _fmt(go["begin"]), "end_time": _fmt(go["end"]),
-                     "start": go["from"], "end": go["to"], "transports": []}
+                     "start": self.cons_start, "end": self.cons_target, "transports": []})
             if go["kind"] == "train":
                 first["TrainID"] = go["no"]
             else:
@@ -320,16 +343,18 @@ class Planner:
 
         if not self._fill_day(ctx, 0, now0, place0, acts0, False, False):
             return None, 0, False
-        spent = sum(a.get("cost", 0) + sum(t.get("cost", 0) for t in a.get("transports", []))
-                    for day in ctx["out"] for a in day)
+        spent = activity_cost(a for day in ctx["out"] for a in day)
         plan = [{"day": i + 1, "activities": acts} for i, acts in enumerate(ctx["out"])]
-        return plan, spent + hotel_cost + inter_cost, True
+        return plan, spent, True
 
     # ═══════════════ 按天填槽(回溯搜索) ═══════════════
 
     #排第day天(入口): 同一条路径上状态重复说明在兜圈子, 直接剪枝
     def _fill_day(self, ctx, day, now, place, acts, lunch_done, dinner_done):
-        if self.stop or self.retry_day > DAY_RETRY_CAP:
+        if self._capped() or self.retry_day > DAY_RETRY_CAP:
+            return False
+        previous = (act for selected in ctx["out"][:day] for act in selected)
+        if round(activity_cost(previous) + activity_cost(acts), 2) > self.budget:
             return False
         self.nodes += 1
         key = (day, now, place, lunch_done, dinner_done)
@@ -365,9 +390,15 @@ class Planner:
 
         # ---- 槽位耗尽: 尝试收尾 ----
         if last:
-            if self._close_last(ctx, now, place, acts, lunch_done, dinner_done):
+            if self.require_all_required and not self.required_attractions.issubset(ctx["visited_a"]):
+                return False
+            mark = len(acts)
+            previous = (act for selected in ctx["out"][:day] for act in selected)
+            if (self._close_last(ctx, now, place, acts, lunch_done, dinner_done)
+                    and round(activity_cost(previous) + activity_cost(acts), 2) <= self.budget):
                 ctx["out"][day] = acts        # 行程定稿, 存当天活动
                 return True
+            del acts[mark:]
             return False
         # 两餐没吃齐不许收尾; 但饭点已过的餐豁免(比如傍晚才到, 午餐物理上不可能)
         if not lunch_done and now < LUNCH_LATE:
@@ -471,7 +502,8 @@ class Planner:
             end = start + a["stay"]
             if start > deadline or end > min(deadline, a["close"]):
                 continue
-            cands.append((-a["rating"] + random.uniform(0, 0.2), a, start, end, dur))
+            priority = (a["name"] not in self.required_attractions, -a["rating"] + random.uniform(0, 0.2))
+            cands.append((priority, a, start, end, dur))
         cands.sort(key=lambda x: x[0])
         slots = []
         for _, a, start, end, dur in cands[:CAND_CAP]:
@@ -487,13 +519,15 @@ class Planner:
                           [(ctx["visited_a"], a["name"])]))
         return slots
 
-    #垫时间的自由活动(原地, 60分钟)
+    # 候选景点用尽时，用一段自由时间跨到下一餐或当天收尾。
     def _free_slots(self, now, deadline, place, lunch_done, dinner_done):
-        if now + FREE_SPAN > deadline:
+        next_window = LUNCH_READY if not lunch_done else DINNER_READY if not dinner_done else deadline
+        end = min(deadline, max(now + FREE_SPAN, next_window))
+        if end <= now:
             return []
         act = {"position": "周边逛逛", "type": "free", "price": 0, "cost": 0,
-               "start_time": _fmt(now), "end_time": _fmt(now + FREE_SPAN), "transports": []}
-        return [((now + FREE_SPAN, place, lunch_done, dinner_done), [act], [])]
+               "start_time": _fmt(now), "end_time": _fmt(end), "transports": []}
+        return [((end, place, lunch_done, dinner_done), [act], [])]
 
     #到达活动前的长等待(>60分钟)垫成自由活动
     def _gap_filler(self, now, until):
@@ -563,10 +597,11 @@ class Planner:
         ride = self._ride_for(place, back["from"], back["begin"])
         if ride is None:
             return False
-        act = {"type": back["kind"], "position": back["from"],
+        act = {key: back[key] for key in ("service_date", "queried_at", "transport_status") if key in back}
+        act.update({"type": back["kind"], "position": back["from"],
                "price": back["cost"], "cost": back["cost"] * self.people,
                "start_time": _fmt(back["begin"]), "end_time": _fmt(back["end"]),
-               "start": back["from"], "end": back["to"], "transports": [ride]}
+               "start": self.cons_target, "end": self.cons_start, "transports": [ride]})
         if back["kind"] == "train":
             act["TrainID"] = back["no"]
         else:

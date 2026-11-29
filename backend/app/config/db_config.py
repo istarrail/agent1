@@ -1,4 +1,4 @@
-#数据库连接: 从 .env 读取, 本地开发有默认值
+#数据库连接: 从 .env 读取
 import os
 from dotenv import load_dotenv
 
@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
 DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "123456")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+if not DB_PASSWORD:
+    raise RuntimeError(".env 里缺少 DB_PASSWORD, 请参照 .env.example 配置")
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = os.getenv("DB_PORT", "3306")
 DB_NAME = os.getenv("DB_NAME", "tracord")
