@@ -46,6 +46,8 @@ export function isChatResult(value: unknown): value is ChatResult {
     typeof value.status === "string" &&
     ["success", "partial", "clarification", "no_solution", "tool_error", "model_error", "authorization_error"].includes(value.status) &&
     (value.data === null || (isRecord(value.data) &&
+      (value.data.draft === undefined || (isRecord(value.data.draft) &&
+        typeof value.data.draft.thread_id === "string" && positiveInteger(value.data.draft.revision))) &&
       ("itinerary" in value.data ? isItinerary(value.data) :
         optionalStrings(value.data.missing_fields) && optionalText(value.data.warning))));
 }

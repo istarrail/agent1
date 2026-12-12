@@ -1,5 +1,6 @@
 import type { Bill, Budget, Note, Plan, Session, Trip } from "./types";
 import { readChatEvents } from "./chatEvents";
+import type { ChatStage, PlanningDraftRef } from "./types";
 
 export const SESSION_KEY = "tracord.web.session.v1";
 const BASE = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
@@ -190,11 +191,17 @@ export async function streamChat(
   onText: (text: string) => void,
   mode?: "travel_plan",
   requestId?: string,
+  options?: { onStage: (stage: ChatStage) => void; draft: PlanningDraftRef | null },
 ) {
   const response = await request("/agent/chat", {
     method: "POST",
     headers: { Accept: "text/event-stream" },
-    body: JSON.stringify({ query, mode, request_id: requestId }),
+    body: JSON.stringify({
+      query, mode, request_id: requestId,
+      ...(options && {
+        remember_plan: true, ...options.draft,
+      }),
+    }),
     signal,
   });
   if (!response.body) throw new ApiError("浏览器不支持流式响应");
@@ -203,7 +210,7 @@ export async function streamChat(
   let text = "";
   try {
     if (response.headers.get("content-type")?.startsWith("text/event-stream"))
-      return await readChatEvents(reader);
+      return await readChatEvents(reader, options?.onStage);
     while (true) {
       const chunk = await reader.read();
       text += decoder.decode(chunk.value, { stream: !chunk.done });

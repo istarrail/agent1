@@ -76,6 +76,36 @@ def _positive_count(value, units):
     return int(match[1]) if match and int(match[1]) > 0 else None
 
 
+PEOPLE_COUNTS = dict(zip("一二两三四五六七八九十", (1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10)))
+PEOPLE_COUNT = r"[0-9]{1,4}|[一二两三四五六七八九十]"
+PEOPLE_UNIT = r"个人|位|人(?!均|次|民|气|员)"
+PEOPLE_MENTION = re.compile(
+    rf"(?<![0-9一二两三四五六七八九十百千万零几半.+\-])"
+    rf"({PEOPLE_COUNT})\s*(?:{PEOPLE_UNIT})"
+)
+
+
+def _requested_people(query: str, explicit: dict) -> int | None:
+    if "人数" in explicit:
+        match = re.fullmatch(rf"({PEOPLE_COUNT})\s*(?:{PEOPLE_UNIT})?", explicit["人数"])
+        if not match:
+            return None
+        return PEOPLE_COUNTS.get(match[1]) or _positive_count(match[1], "")
+
+    counts = set()
+    for match in PEOPLE_MENTION.finditer(query):
+        prefix = query[:match.start()].rstrip()
+        # Ranges and negated counts need clarification.
+        if re.search(r"(?:不是|不到|至少|至多|最多|不超过|大约|约|\d\s*(?:到|至|[~～—–-]))$", prefix):
+            return None
+        if re.match(r"\s*(?:左右|以上|以下|起)", query[match.end():]):
+            return None
+        counts.add(PEOPLE_COUNTS.get(match[1]) or _positive_count(match[1], ""))
+    if not counts and re.search(r"(?:我)?独自(?:出发|出行|旅行|去)", query):
+        return 1
+    return counts.pop() if len(counts) == 1 else None
+
+
 async def _call_llm(prompt):
     """异步调 LLM，先试 /completions 再试 /chat/completions，避免阻塞事件循环"""
     # trust_env=False: 绕过系统代理(Windows 代理会劫持 127.0.0.1 → 502), 直接连本地模型
@@ -140,9 +170,12 @@ class SlotFillerService:
         explicit = explicit_requirements(query) if query is not None else {}
         values.update({ALIASES[k]: v for k, v in explicit.items() if k in ALIASES})
         c = {"start_city": values.get("start_city", "?"), "target_city": values.get("target_city", "?")}
-        for field, unit, default in (("days", "天|日", 1), ("people_number", "人|位", 1)):
-            value = values.get(field)
-            c[field] = _positive_count(value, unit) if query is not None else max(1, _int(value or "", default))
+        if query is None:
+            c["days"] = max(1, _int(values.get("days", ""), 1))
+            c["people_number"] = max(1, _int(values.get("people_number", ""), 1))
+        else:
+            c["days"] = _positive_count(values.get("days"), "天|日")
+            c["people_number"] = _requested_people(query, explicit)
         c["budget"] = _budget(values.get("budget"))
         if query is None and c["budget"] is None:
             c["budget"] = 5000

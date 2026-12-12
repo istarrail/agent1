@@ -1,0 +1,12 @@
+{"id":"travel-01","intent":"travel","query":"想在杭州待两天，从上海出发，两人总共两千，哪里值得去？"}
+{"id":"travel-02","intent":"travel","query":"我下周末从南京到苏州，两个人住一晚，总共1200元，帮我把两天排一下。"}
+{"id":"travel-03","intent":"travel","query":"第一次去成都，有哪些值得看的地方？"}
+{"id":"travel-04","intent":"travel","query":"周五从北京去天津，周日回来，两个人预算1800，帮我列个日程。"}
+{"id":"operation-01","intent":"operation","query":"昨晚在杭州吃饭花了86元，帮我登记到这次旅行里。"}
+{"id":"operation-02","intent":"operation","query":"我在成都的旅行里，住宿一共花了多少钱？"}
+{"id":"operation-03","intent":"operation","query":"这趟去了苏州，把它加进我去过的城市吧。"}
+{"id":"operation-04","intent":"operation","query":"今天在北京坐地铁用了12块，算到交通开销里。"}
+{"id":"chat-01","intent":"chat","query":"今天心情不错，想随便聊两句。"}
+{"id":"chat-02","intent":"chat","query":"你能讲个关于周末的小笑话吗？"}
+{"id":"chat-03","intent":"chat","query":"工作一整天了，有点累，陪我说说话。"}
+{"id":"chat-04","intent":"chat","query":"早上好，祝你今天顺利。"}

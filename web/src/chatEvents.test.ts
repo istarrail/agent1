@@ -17,8 +17,11 @@ function reader(text: string) {
 
 describe("chat event stream", () => {
   it("reads structured clarification across UTF-8 and SSE frame boundaries", async () => {
-    const wire = event("start") + event("result", { result: clarification }) + event("done");
-    await expect(readChatEvents(reader(wire))).resolves.toEqual(clarification);
+    const stages: string[] = [];
+    const wire = event("start") + event("stage", { stage: "slots" }) +
+      ": keep-alive\r\n\r\n" + event("result", { result: clarification }) + event("done");
+    await expect(readChatEvents(reader(wire), (stage) => stages.push(stage))).resolves.toEqual(clarification);
+    expect(stages).toEqual(["slots"]);
   });
 
   it("treats a disconnected stream as incomplete even after a result frame", async () => {

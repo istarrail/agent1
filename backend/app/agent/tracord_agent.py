@@ -1,8 +1,12 @@
 from typing import Annotated
 from time import perf_counter
+from httpx import TimeoutException
 from langchain.agents import create_agent
+from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
+from openai import APITimeoutError
+from requests.exceptions import Timeout as RequestsTimeout
 from app.agent.model.factory import supervisor_model
 from app.agent.utils.prompt_loader import load_prompt
 from app.agent.utils.logger_handler import logger
@@ -16,14 +20,57 @@ from app.agent.chat.agent import build_chat_agent
 from app.agent.results import unpack
 from app.agent.contracts import AgentResult, AgentStatus, legacy_message
 from app.agent.router import IntentRouter, Intent
-from app.agent.observability import stage
+from app.agent.observability import report_progress, report_recovery, stage
 
 # 递归上限：超过就判定死循环，强制停止
 RECURSION_LIMIT = 8
+CHILD_TIMEOUTS = (TimeoutError, TimeoutException, APITimeoutError, RequestsTimeout)
 
 
+class OperationToolGuard(AsyncCallbackHandler):
+    run_inline = True
 
-def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=None, use_harness=True):
+    def __init__(self):
+        self.started = False
+
+    async def on_tool_start(self, serialized, input_str, **kwargs):
+        self.started = True
+
+
+async def invoke_child(agent, query, name, *, retry_timeout) -> tuple[dict | None, str | AgentResult]:
+    config = {"recursion_limit": RECURSION_LIMIT}
+    guard = None
+    if retry_timeout and name == "operation_agent":
+        guard = OperationToolGuard()
+        config["callbacks"] = [guard]
+
+    for attempt in range(2 if retry_timeout else 1):
+        try:
+            state = await agent.ainvoke(
+                {"messages": [{"role": "user", "content": query}]},
+                config=config,
+            )
+            return state, ""
+        except Exception as error:
+            if guard is not None and guard.started:
+                logger.warning("[agent] child=%s result=operation_outcome_unknown", name)
+                return None, AgentResult(
+                    AgentStatus.TOOL_ERROR,
+                    "业务工具已开始执行，暂时无法确认结果。请先查看账单或城市记录，确认后再决定是否重新提交。",
+                    code="operation_outcome_unknown",
+                )
+            if retry_timeout and isinstance(error, CHILD_TIMEOUTS):
+                if attempt == 0:
+                    logger.warning("[agent] child=%s result=retry_timeout", name)
+                    report_recovery("child_timeout_retry")
+                    continue
+                logger.warning("[agent] child=%s result=timeout_exhausted", name)
+                return None, "child_timeout"
+            logger.error("[agent] child=%s error=%s", name, type(error).__name__)
+            return None, "child_error"
+
+
+def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=None, use_harness=True, *, retry_child_timeouts=True):
     """创建 supervisor 的 3 个子 agent 工具。exclude: 要摘掉的子助手名集合
     (如 {"travel_agent"}), harness 重启时用它堵死再选同一条错路的可能。
 
@@ -42,16 +89,20 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
         result = unpack(text)
         return result is not None and result.get('ok') is False
 
-    async def _run_subagent(agent, query: str) -> tuple[bool, str]:
+    async def _run_subagent(agent, query: str, name: str) -> tuple[bool, str]:
         """把用户原话丢给子 agent，返回 (是否成功, 最终回复)。
         异常也转成失败，交给 harness 折返，而不是炸掉整条链路。
         """
         started = perf_counter()
         try:
-            result = await agent.ainvoke(
-                {"messages": [{"role": "user", "content": query}]},
-                config={"recursion_limit": RECURSION_LIMIT},
+            result, error = await invoke_child(
+                agent, query, name, retry_timeout=use_harness and retry_child_timeouts,
             )
+            if result is None:
+                # Return the typed uncertainty without letting the supervisor reroute it.
+                if isinstance(error, AgentResult):
+                    return True, legacy_message(error)
+                return False, error
             msgs = result.get("messages", [])
             text = msgs[-1].content if msgs else ""
             for msg in msgs:
@@ -79,17 +130,17 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
 
     @tool(description="处理旅行规划、行程推荐、攻略", return_direct=not use_harness)
     async def travel_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
-        ok, text = await _run_subagent(travel_agent, _first_user_query(state))
+        ok, text = await _run_subagent(travel_agent, _first_user_query(state), "travel_agent")
         return _wrap_result(ok, "travel_agent", text)
 
     @tool(description="处理记账、点亮城市、查账单", return_direct=not use_harness)
     async def operation_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
-        ok, text = await _run_subagent(operation_agent, _first_user_query(state))
+        ok, text = await _run_subagent(operation_agent, _first_user_query(state), "operation_agent")
         return _wrap_result(ok, "operation_agent", text)
 
     @tool(description="处理闲聊、日常对话", return_direct=not use_harness)
     async def chat_agent_tool(state: Annotated[dict, InjectedState()]) -> str:
-        ok, text = await _run_subagent(chat_agent, _first_user_query(state))
+        ok, text = await _run_subagent(chat_agent, _first_user_query(state), "chat_agent")
         return _wrap_result(ok, "chat_agent", text)
 
     tools = [travel_agent_tool, operation_agent_tool, chat_agent_tool]
@@ -101,9 +152,10 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
 
 
 class TracordAgent:
-    def __init__(self, city_service, trip_service, bill_service, user_id: int, *, model=None, children=None, harness=True, billing=None):
+    def __init__(self, city_service, trip_service, bill_service, user_id: int, *, model=None, children=None, harness=True, billing=None, retry_child_timeouts=True):
         self.model = model or supervisor_model
         self.harness = harness
+        self.retry_child_timeouts = retry_child_timeouts
         children = children or {}
         self.travel_agent = children.get('travel') or build_travel_agent()
         self.operation_agent = children.get('operation') or build_operation_agent(
@@ -119,7 +171,10 @@ class TracordAgent:
         重启后模型想再选同一条错路也选不了。"""
         return create_agent(
             model=self.model,
-            tools=build_supervisor_tools(self.travel_agent, self.operation_agent, self.chat_agent, exclude, use_harness=self.harness),
+            tools=build_supervisor_tools(
+                self.travel_agent, self.operation_agent, self.chat_agent, exclude,
+                use_harness=self.harness, retry_child_timeouts=self.retry_child_timeouts,
+            ),
             system_prompt=load_prompt("intent"),
             middleware=[log_before_model, monitor_tool, force_tool_choice] + ([harness_route] if self.harness else []),
         )
@@ -133,19 +188,21 @@ class TracordAgent:
         """
         router = getattr(self, "intent_router", IntentRouter())
         decision = router.classify(query, getattr(self, "mode", "chat"))
+        report_progress("routing")
         direct_routes = {
-            Intent.TRAVEL_PLAN: getattr(self, "travel_agent", None),
-            Intent.TRAVEL_RAG: getattr(self, "travel_agent", None),
-            Intent.BILLING: getattr(self, "operation_agent", None),
-            Intent.BILL_QUERY: getattr(self, "operation_agent", None),
-            Intent.CITY_OPERATION: getattr(self, "operation_agent", None),
-            Intent.CHAT: getattr(self, "chat_agent", None),
+            Intent.TRAVEL_PLAN: "travel_agent",
+            Intent.TRAVEL_RAG: "travel_agent",
+            Intent.BILLING: "operation_agent",
+            Intent.BILL_QUERY: "operation_agent",
+            Intent.CITY_OPERATION: "operation_agent",
+            Intent.CHAT: "chat_agent",
         }
-        direct_agent = direct_routes.get(decision.intent)
+        direct_name = direct_routes.get(decision.intent)
+        direct_agent = getattr(self, direct_name, None) if direct_name else None
         if decision.confidence >= 0.9 and direct_agent is not None:
             started = perf_counter()
             with stage("child_agent", decision.intent.value):
-                ok, text = await self._run_direct(direct_agent, query)
+                ok, text = await self._run_direct(direct_agent, query, direct_name)
             logger.info("[agent] route=%s confidence=%.2f direct_ms=%.1f status=%s",
                         decision.intent.value, decision.confidence,
                         (perf_counter() - started) * 1000, "success" if ok else "failure")
@@ -157,6 +214,8 @@ class TracordAgent:
 
         failed = set()
         for attempt in range(3 if getattr(self, 'harness', True) else 1):
+            if attempt:
+                report_recovery("supervisor_reselection")
             started = perf_counter()
             try:
                 with stage("supervisor", decision.intent.value):
@@ -190,13 +249,16 @@ class TracordAgent:
                 break
         yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, retryable=True))
 
-    async def _run_direct(self, agent, query: str) -> tuple[bool, str]:
+    async def _run_direct(self, agent, query: str, name: str) -> tuple[bool, str]:
         """Run a high-confidence route without an unnecessary supervisor turn."""
         try:
-            result = await agent.ainvoke(
-                {"messages": [{"role": "user", "content": query}]},
-                config={"recursion_limit": RECURSION_LIMIT},
+            result, error = await invoke_child(
+                agent, query, name, retry_timeout=self.harness and self.retry_child_timeouts,
             )
+            if result is None:
+                if isinstance(error, AgentResult):
+                    return True, legacy_message(error)
+                return False, error
             messages = result.get("messages", [])
             text = messages[-1].content if messages else ""
             if not text or not text.strip():

@@ -1,0 +1,17 @@
+{
+  "dataset_sha256": "e77047203d93ba092d23ba810400159ca14254d96acb37f2502c9c0e2dca91a8",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "model_file": "qwen3.5-0.8b.gguf",
+  "server_sha256": "a812655fed77b9f98d918e7aa0b1552403b76dacbeb9fa24c17dac9ed3d08ec1",
+  "repeats": 3,
+  "case_count": 12,
+  "first_seed": 20261130,
+  "temperature": 0,
+  "gpu_layers_requested": 99,
+  "source_hashes": {
+    "evaluation/harness_ablation.py": "5e32b52e98824397e0d57db78471a24b2a7d0dfe5a9ae4f6c3b386fcccf8e322",
+    "app/agent/tracord_agent.py": "17b5bb3fa7dc0122d916374fc4795325604f691393af5ebeb3b9d1b7f953fc33",
+    "app/agent/middleware.py": "39ac5990a1c6c79ceb6ac8097dfc7009e7b3f148c2693a5959ecc1c6fdf9df05",
+    "app/agent/prompts/intent_prompt.txt": "0669446b31fa5d004267aeb79506cdb223a291962127ef81e2cfc297fee37bb9"
+  }
+}

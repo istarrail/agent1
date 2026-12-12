@@ -236,16 +236,19 @@ async def test_dated_planning_sse_preserves_partial_and_clarification(client, pl
         f"\n出发日期：{departure}\n必去景点：不存在的景点"
     )
 
-    async def result(text):
+    async def result(text, stages):
         response = await client.post("/agent/chat", headers=headers, json={"query": text, "mode": mode})
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
         frames = [frame.splitlines() for frame in response.text.strip().split("\n\n")]
-        assert [frame[0] for frame in frames] == ["event: start", "event: result", "event: done"]
+        assert [frame[0] for frame in frames] == [
+            "event: start", *(["event: stage"] * len(stages)), "event: result", "event: done",
+        ]
         assert all(json.loads(frame[1][6:])["version"] == 1 for frame in frames)
-        return json.loads(frames[1][1][6:])["result"]
+        assert [json.loads(frame[1][6:])["stage"] for frame in frames[1:-2]] == stages
+        return json.loads(frames[-2][1][6:])["result"]
 
-    outcome = await result(query)
+    outcome = await result(query, ["slots", "data", "search"])
     assert outcome["status"] == "partial"
     assert outcome["data"]["unmet_attractions"] == ["不存在的景点"]
     assert set(calls) == {("北京", "杭州", departure), ("杭州", "北京", returning)}
@@ -257,10 +260,147 @@ async def test_dated_planning_sse_preserves_partial_and_clarification(client, pl
         assert train["queried_at"]
 
     calls.clear()
-    outcome = await result(query.replace(departure.isoformat(), "2026-02-30"))
+    outcome = await result(query.replace(departure.isoformat(), "2026-02-30"), ["slots"])
     assert outcome["status"] == "clarification"
     assert outcome["data"]["missing_fields"] == ["出发日期"]
     assert calls == []
+
+
+@pytest.mark.parametrize("mode", ["travel_plan", "chat"])
+async def test_planning_draft_resumes_preserves_constraints_and_rejects_stale_or_other_user_updates(
+    client, planning_users, monkeypatch, mode,
+):
+    import json
+
+    from app.agent.travel.services import planning_revision, slot_filler, travel_plan_tool
+    from evaluation.fixtures import planning_data
+
+    seen = []
+
+    async def fill_slots(self, query):
+        return self._parse("", query=query)
+
+    async def load(cons):
+        seen.append(cons)
+        return planning_data()
+
+    monkeypatch.setattr(slot_filler.SlotFillerService, "fill_slots", fill_slots)
+    monkeypatch.setattr(travel_plan_tool, "load_data", load)
+
+    async def parse_edit(prompt):
+        if "把 2600 元作为上限" in prompt:
+            return '{"总预算":"2600 元"}'
+        return '{"user_id":"1"}'
+
+    monkeypatch.setattr(planning_revision, "_call_llm", parse_edit)
+
+    async def submit(query, draft=None, user=1):
+        return await client.post("/agent/chat", headers={**planning_users(user), "Accept": "text/event-stream"},
+                                 json={"query": query, "mode": mode, "remember_plan": True, **(draft or {})})
+
+    def outcome(response):
+        assert response.status_code == 200
+        return json.loads(response.text.strip().split("\n\n")[-2].splitlines()[1][6:])["result"]
+
+    initial = outcome(await submit("帮我规划去杭州的行程\n出发地：北京\n目的地：杭州\n天数：2\n总预算：2000\n必去景点：杭州景点7"))
+    assert initial["status"] == "clarification"
+    assert initial["data"]["missing_fields"] == ["人数"]
+    assert seen == []
+    draft = initial["data"]["draft"]
+    assert draft["revision"] == 1
+    assert (await submit("2", draft, user=2)).status_code == 404
+
+    plan = outcome(await submit("人数 2 人" if mode == "chat" else "2", draft))
+    assert plan["status"] == "success"
+    assert plan["data"]["people"] == 2
+    assert plan["data"]["draft"] == {**draft, "revision": 2}
+    assert (await submit("预算改成 2500", draft)).status_code == 409
+
+    revised = outcome(await submit("预算改成 2500；第二天不去杭州景点7了", plan["data"]["draft"]))
+    assert revised["status"] == "success"
+    assert revised["data"]["draft"] == {**draft, "revision": 3}
+    assert seen[-1]["start_city"] == "北京"
+    assert seen[-1]["people_number"] == 2
+    assert seen[-1]["budget"] == 2500
+    assert seen[-1]["required_attractions"] == ["杭州景点7"]
+    itinerary = revised["data"]["itinerary"]
+    assert any(item["position"] == "杭州景点7" for item in itinerary[0]["activities"])
+    assert all(item["position"] != "杭州景点7" for item in itinerary[1]["activities"])
+
+    unchanged = outcome(await submit("预算随便改一下", revised["data"]["draft"]))
+    assert unchanged["status"] == "clarification"
+    assert unchanged["data"]["draft"] == revised["data"]["draft"]
+    assert len(seen) == 2
+
+    spoken = outcome(await submit("把 2600 元作为上限", revised["data"]["draft"]))
+    assert spoken["data"]["draft"]["revision"] == 4
+    assert seen[-1]["budget"] == 2600
+
+
+def test_draft_edits_add_remove_and_replace_destination():
+    from app.agent.travel.services.planning_revision import revise_constraints
+
+    original = {"target_city": "杭州", "budget": 2000, "required_attractions": ["灵隐寺"]}
+    updated = revise_constraints(original, "不想去灵隐寺了；加一个宋城")
+    assert updated["required_attractions"] == ["宋城"]
+    assert updated["excluded_attractions_by_day"] == {"all": ["灵隐寺"]}
+    changed_city = revise_constraints(updated, "换成去南京")
+    assert changed_city["target_city"] == "南京"
+    assert changed_city["required_attractions"] == []
+    assert "excluded_attractions_by_day" not in changed_city
+    assert changed_city["budget"] == 2000
+
+
+async def test_sse_delivers_progress_before_completion_and_cancels_on_close():
+    import asyncio
+
+    from app.agent.observability import report_progress
+    from app.routers.agent import _chat_response
+
+    pending = asyncio.Event()
+    closed = asyncio.Event()
+
+    async def workflow():
+        try:
+            report_progress("data")
+            await pending.wait()
+            yield "finished"
+        finally:
+            closed.set()
+
+    body = _chat_response(workflow(), True, "test").body_iterator
+    assert (await anext(body)).startswith("event: start")
+    assert (await asyncio.wait_for(anext(body), 2)).startswith("event: stage")
+    assert not pending.is_set()
+    await body.aclose()
+    assert closed.is_set()
+
+
+async def test_planning_draft_concurrent_updates_commit_only_one_revision(db_session, planning_users):
+    from asyncio import gather
+
+    from fastapi import HTTPException
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.services.planning_drafts import PlanningDraftStore
+
+    draft = await PlanningDraftStore(db_session, 1).save({"budget": 2000}, None, None)
+    factory = async_sessionmaker(db_session.bind, expire_on_commit=False)
+
+    async def revise(budget):
+        async with factory() as session:
+            store = PlanningDraftStore(session, 1)
+            try:
+                await store.save({"budget": budget}, **draft)
+            except HTTPException as error:
+                assert error.status_code == 409
+                return None
+            return budget
+
+    results = await gather(revise(2500), revise(3000))
+    assert results.count(None) == 1
+    saved = await PlanningDraftStore(db_session, 1).load(draft["thread_id"], 2)
+    assert saved["budget"] == next(budget for budget in results if budget is not None)
 
 
 async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt(

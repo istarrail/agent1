@@ -17,7 +17,7 @@ import { streamChat } from "../api";
 import { useApp } from "../context";
 import { Confirm, money, PageHeader } from "../components";
 import { isChatResult, isItinerary, parseReply } from "../itinerary";
-import type { ChatStatus, Itinerary, Message } from "../types";
+import type { ChatStage, ChatStatus, Itinerary, Message, PlanningDraftRef } from "../types";
 
 const STATUS: Record<ChatStatus, string> = {
   success: "规划成功",
@@ -27,6 +27,12 @@ const STATUS: Record<ChatStatus, string> = {
   tool_error: "执行失败",
   model_error: "执行失败",
   authorization_error: "权限不足",
+};
+const PROGRESS: Record<ChatStage, string> = {
+  routing: "已识别请求，正在选择处理方式…",
+  slots: "正在整理出行条件…",
+  data: "正在查询交通、景点和住宿…",
+  search: "正在安排时间并核对预算…",
 };
 
 const queryTime = new Intl.DateTimeFormat("zh-CN", {
@@ -53,12 +59,19 @@ function label(labels: Record<string, string>, key: string) {
   return Object.hasOwn(labels, key) ? labels[key] : key;
 }
 
-type PendingChat = { id: string; text: string };
+type PendingChat = { id: string; text: string; draft?: PlanningDraftRef | null };
+
+function isDraftRef(value: unknown): value is PlanningDraftRef {
+  if (!value || typeof value !== "object" || !("thread_id" in value) || !("revision" in value)) return false;
+  return typeof value.thread_id === "string" && typeof value.revision === "number" &&
+    Number.isSafeInteger(value.revision) && value.revision > 0;
+}
 
 function readPendingChat(key: string): PendingChat | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (typeof value?.id === "string" && typeof value?.text === "string") return value;
+    if (typeof value?.id === "string" && typeof value?.text === "string")
+      return { id: value.id, text: value.text, draft: isDraftRef(value.draft) ? value.draft : null };
   } catch {
     // The current page can still retry when browser storage is unavailable.
   }
@@ -163,6 +176,7 @@ export default function ChatPage() {
     : undefined;
   const storageKey = `tracord.web.chat.${session!.user.id}`;
   const pendingKey = storageKey + ".pending";
+  const activeDraftKey = storageKey + ".activeDraft";
   const [pendingChat, setPendingChat] = useState(() => readPendingChat(pendingKey));
   const [messages, setMessages] = useState<Message[]>(() =>
     readMessages(storageKey),
@@ -170,6 +184,16 @@ export default function ChatPage() {
   const [query, setQuery] = useState(() => incomingDraft ?? "");
   const [fromPlanningDraft, setFromPlanningDraft] = useState(Boolean(incomingDraft));
   const [planningToRevise, setPlanningToRevise] = useState("");
+  const [activeDraft, setActiveDraft] = useState<PlanningDraftRef | null>(() => {
+    if (incomingDraft) return null;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(activeDraftKey) || "null");
+      return isDraftRef(draft) ? draft : null;
+    } catch {
+      return null;
+    }
+  });
+  const [progress, setProgress] = useState<ChatStage | null>(null);
   const [running, setRunning] = useState(false);
   const [clear, setClear] = useState(false);
   const [copied, setCopied] = useState("");
@@ -179,6 +203,14 @@ export default function ChatPage() {
   const history = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const composer = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    try {
+      if (activeDraft) sessionStorage.setItem(activeDraftKey, JSON.stringify(activeDraft));
+      else sessionStorage.removeItem(activeDraftKey);
+    } catch {
+      // The open chat still retains its active draft.
+    }
+  }, [activeDraft, activeDraftKey]);
   useEffect(() => {
     if (incomingDraft) navigate(location.pathname, { replace: true, state: null });
   }, [incomingDraft, location.pathname, navigate]);
@@ -207,6 +239,7 @@ export default function ChatPage() {
     }
   }
   function reviseBudget(text: string) {
+    setActiveDraft(null);
     const budget = /(?:^|[\n；;])\s*总预算\s*[：:]\s*([^\n；;]*)/.exec(text);
     const draft = budget ? text : text + "\n总预算：";
     const end = budget ? budget.index + budget[0].length : draft.length;
@@ -218,7 +251,17 @@ export default function ChatPage() {
       composer.current?.setSelectionRange(end - (budget?.[1].length ?? 0), end);
     });
   }
-  async function send(text: string, retryId?: string) {
+  function continueDraft(draft: PlanningDraftRef, text = "") {
+    const newest = messages.reduce((latest, message) => {
+      const saved = isChatResult(message.result) ? message.result.data?.draft : undefined;
+      return saved?.thread_id === latest.thread_id && saved.revision > latest.revision ? saved : latest;
+    }, draft);
+    setActiveDraft(newest);
+    setFromPlanningDraft(false);
+    setQuery(text);
+    requestAnimationFrame(() => composer.current?.focus());
+  }
+  async function send(text: string, retry?: PendingChat) {
     if (controller.current || !text.trim()) return;
     if (text.length > 1000) {
       notify("消息最多支持 1000 字", true);
@@ -226,9 +269,11 @@ export default function ChatPage() {
     }
     const abort = new AbortController();
     controller.current = abort;
-    const submission = fromPlanningDraft ? null : { id: retryId ?? crypto.randomUUID(), text: text.trim() };
+    const planning = !retry && fromPlanningDraft;
+    const submission = planning ? null : retry ?? { id: crypto.randomUUID(), text: text.trim(), draft: activeDraft };
     if (submission) rememberPending(submission);
     setRunning(true);
+    setProgress(null);
     setQuery("");
     setFromPlanningDraft(false);
     setPlanningToRevise("");
@@ -250,15 +295,21 @@ export default function ChatPage() {
               message.id === id ? { ...message, raw } : message,
             ),
           );
-      }, fromPlanningDraft ? "travel_plan" : undefined, submission?.id);
+      }, planning ? "travel_plan" : undefined, submission?.id, {
+        onStage: (stage) => { if (alive.current) setProgress(stage); },
+        draft: submission?.draft ?? null,
+      });
       if (alive.current && result) {
+        if (result.data?.draft) setActiveDraft(result.data.draft);
         setMessages((messages) => messages.map((message) =>
           message.id === id ? { ...message, raw: result.message, result, planningQuery: text.trim() } : message,
         ));
       }
       const failed = result?.status === "model_error" || result?.status === "tool_error";
-      if (alive.current && submission && !failed) rememberPending(null);
-      if (alive.current && (result?.status === "clarification" ||
+      if (alive.current && submission && (!failed ||
+        result?.code === "operation_outcome_unknown" || result?.code === "draft_conflict"))
+        rememberPending(null);
+      if (alive.current && !result?.data?.draft && (result?.status === "clarification" ||
         (fromPlanningDraft && (result ? !isItinerary(result.data) : !parseReply(finalText).plans.length))))
         setPlanningToRevise(text);
       if (alive.current) invalidate();
@@ -298,6 +349,7 @@ export default function ChatPage() {
       icon: MapPin,
       label: "安排一段旅行",
       text: "上海去杭州玩4天，预算3000，2个人",
+      planMode: true,
     },
     { icon: Wallet, label: "一句话记账", text: "杭州今天午餐花了80元" },
     { icon: BookOpen, label: "问问当地攻略", text: "杭州有哪些值得去的景点？" },
@@ -357,7 +409,11 @@ export default function ChatPage() {
               </p>
               <div className="prompt-grid">
                 {prompts.map((p) => (
-                  <button key={p.label} onClick={() => { setQuery(p.text); setFromPlanningDraft(false); }}>
+                  <button key={p.label} onClick={() => {
+                    setQuery(p.text);
+                    setActiveDraft(null);
+                    setFromPlanningDraft(Boolean(p.planMode));
+                  }}>
                     <p.icon size={19} />
                     <strong>{p.label}</strong>
                     <span>{p.text}</span>
@@ -400,11 +456,17 @@ export default function ChatPage() {
                           <ReactMarkdown>{reply!.text}</ReactMarkdown>
                         )}
                         {reply!.plans.map((p, i) => (
-                          <ItineraryCard key={i} plan={p} revise={
-                            !running && typeof message.planningQuery === "string"
-                              ? () => reviseBudget(message.planningQuery!) : undefined
-                          } />
+                          <ItineraryCard key={i} plan={p} revise={!running && message.planningQuery
+                            ? () => result?.data?.draft
+                              ? continueDraft(result.data.draft, "总预算：")
+                              : reviseBudget(message.planningQuery!)
+                            : undefined} />
                         ))}
+                        {!running && result?.data?.draft && (
+                          <button type="button" className="link" onClick={() => continueDraft(result.data!.draft!)}>
+                            继续修改这份行程
+                          </button>
+                        )}
                         {missing?.length ? <ul>{missing.map((field) => <li key={field}>{field}</li>)}</ul> : null}
                         {reply!.broken && (
                           <p className="form-error">
@@ -413,7 +475,7 @@ export default function ChatPage() {
                         )}
                         {!message.raw && !result && (
                           <span className="thinking">
-                            {finished ? "未收到回复" : "正在理解你的旅行想法…"}
+                            {finished ? "未收到回复" : progress ? PROGRESS[progress] : "正在理解你的旅行想法…"}
                           </span>
                         )}
                       </>
@@ -462,6 +524,15 @@ export default function ChatPage() {
             send(query);
           }}
         >
+          {activeDraft && (
+            <p className="hint">
+              正在续改行程，可直接补充或修改条件。
+              <button type="button" className="link" disabled={running} onClick={() => {
+                setActiveDraft(null);
+                setQuery("");
+              }}>退出规划</button>
+            </p>
+          )}
           {fromPlanningDraft && (
             <p className="hint">可分行填写「出发日期：YYYY-MM-DD」「出发地」「天数」「人数」和「必去景点」。</p>
           )}
@@ -473,7 +544,7 @@ export default function ChatPage() {
             }}>编辑上一份规划草稿</button>
           )}
           {!running && !fromPlanningDraft && pendingChat && (
-            <button type="button" className="link" onClick={() => send(pendingChat.text, pendingChat.id)}>
+            <button type="button" className="link" onClick={() => send(pendingChat.text, pendingChat)}>
               重试上次发送
             </button>
           )}
@@ -528,17 +599,18 @@ export default function ChatPage() {
             </button>
           </div>
           <p className="hint">
-            聊天记录仅保存在当前浏览器。记账与点亮指令会修改你的真实旅行记录；停止接收不会撤销后端已完成的操作。
+            聊天记录保存在当前浏览器，规划草稿保存在你的账号下。记账和点亮城市会修改旅行记录，停止接收不会撤销已完成的操作。
           </p>
         </form>
       </section>
       {clear && (
         <Confirm
           title="清空当前账号的聊天记录？"
-          description="仅清除当前浏览器中的对话，不会删除旅行、账单和笔记。"
+          description="仅清除当前浏览器里的对话。旅行记录和服务器上的规划草稿会继续保留。"
           close={() => setClear(false)}
           onConfirm={async () => {
             setMessages([]);
+            setActiveDraft(null);
             setPlanningToRevise("");
             rememberPending(null);
             localStorage.removeItem(storageKey);

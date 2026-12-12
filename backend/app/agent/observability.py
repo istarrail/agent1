@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from collections.abc import Callable
 from time import perf_counter
 from typing import Iterator
 
@@ -10,6 +11,18 @@ from app.agent.utils.logger_handler import logger
 
 trace_id: ContextVar[str] = ContextVar("agent_trace_id", default="-")
 route_name: ContextVar[str] = ContextVar("agent_route", default="-")
+progress_sink: ContextVar[Callable[[str], None] | None] = ContextVar("progress_sink", default=None)
+recovery_sink: ContextVar[Callable[[str], None] | None] = ContextVar("recovery_sink", default=None)
+
+
+def report_progress(name: str) -> None:
+    if sink := progress_sink.get():
+        sink(name)
+
+
+def report_recovery(action: str) -> None:
+    if sink := recovery_sink.get():
+        sink(action)
 
 
 @contextmanager

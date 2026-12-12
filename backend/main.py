@@ -1,4 +1,10 @@
+from contextlib import asynccontextmanager
+import asyncio
+
 from fastapi import FastAPI
+from app.agent.model.factory import close_model_clients
+from app.agent.travel.data_source.transport_client import close_transport_client
+from app.config.cache_config import redis_client
 from app.routers.user import router as user_router
 from app.routers.cities import router as cities_router
 from app.routers.trips import router as trips_router
@@ -9,7 +15,15 @@ from app.routers.notes import router as notes_router
 from app.routers.budget import router as budget_router
 from app.routers.plans import router as plans_router
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        await asyncio.gather(close_model_clients(), close_transport_client(), redis_client.aclose())
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.include_router(user_router)
 app.include_router(cities_router)

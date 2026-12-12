@@ -7,8 +7,11 @@
 import asyncio
 import time
 from datetime import date, datetime, timedelta
+from typing import TypedDict
 
 import pandas as pd
+from langgraph.graph import END, START, StateGraph
+from app.agent.observability import report_progress, stage
 from app.agent.travel.data_source.data_sources import CHINA_TIME
 from app.agent.utils.logger_handler import logger
 from app.agent.travel.services.planner_engine import Planner, activity_cost, sleep_ok
@@ -77,7 +80,7 @@ def plan_to_frontend(plan):
         if plan.get("departure_date"):
             entry["date"] = (plan["departure_date"] + timedelta(days=entry["day"] - 1)).isoformat()
         days.append(entry)
-    # 总花费口径与 solve() 的预算警告一致: 活动费用 + 各自交通费
+    # 总花费与规划器使用同一口径: 活动费用 + 各自交通费
     total_cost = activity_cost(act for day in days for act in day["activities"])
     return {
         "days": len(days),
@@ -88,24 +91,46 @@ def plan_to_frontend(plan):
         "itinerary": days,
     }
 
-#跨城规划 or 同城推荐: 槽位填充 → 加载数据 → 引擎搜索 → 睡眠过滤 → 预算警告
-async def solve(query: str):
-    from app.agent.travel.services.slot_filler import get_slot_filler
-    started = time.perf_counter()
-    cons = await get_slot_filler().fill_slots(query)
-    slots_done = time.perf_counter()
-    logger.info(f"[solve] from={cons['start_city']} to={cons['target_city']} days={cons['days']} budget={cons['budget']}")
+class PlanningState(TypedDict, total=False):
+    query: str
+    previous: dict
+    constraints: dict
+    cons: dict
+    data: dict
+    plan: dict
 
+
+async def extract_constraints(state: PlanningState):
+    from app.agent.travel.services.planning_revision import parse_revision
+    from app.agent.travel.services.slot_filler import get_slot_filler
+
+    report_progress("slots")
+    with stage("planning_slots"):
+        if "previous" not in state:
+            return {"constraints": await get_slot_filler().fill_slots(state["query"])}
+        try:
+            return {"constraints": await parse_revision(state["previous"], state["query"])}
+        except ValueError as error:
+            return {"constraints": state["previous"], "plan": {
+                "itinerary": [], "needs_input": True, "warning": str(error),
+            }}
+
+
+def validate_constraints(state: PlanningState):
+    if "plan" in state:
+        return {}
+    cons = dict(state["constraints"])
     missing = [label for key, label in (
         ("start_city", "出发地"), ("target_city", "目的地"), ("days", "天数"),
         ("budget", "总预算"), ("people_number", "人数"),
     ) if cons.get(key) in (None, "?", "")]
     if missing:
-        return {"itinerary": [], "missing_fields": missing,
-                "warning": "请补充或更正" + "、".join(missing) + "，然后连同原来的旅行要求一起发送。"}
+        suffix = "，然后连同原来的旅行要求一起发送。" if "previous" not in state else "。"
+        return {"plan": {"itinerary": [], "missing_fields": missing,
+                "warning": "请补充或更正" + "、".join(missing) + suffix}}
     if cons["days"] > 7:
-        return {"itinerary": [], "missing_fields": ["天数"],
-                "warning": "目前一次最多规划 7 天。请缩短天数或分段规划。"}
+        return {"plan": {"itinerary": [], "missing_fields": ["天数"],
+                "warning": "目前一次最多规划 7 天。请缩短天数或分段规划。"}}
 
     if cons.get("departure_date") is not None:
         try:
@@ -114,13 +139,22 @@ async def solve(query: str):
                 raise ValueError("invalid departure date")
             cons["return_date"] = departure + timedelta(days=cons["days"] - 1)
         except (TypeError, ValueError, OverflowError):
-            return {"itinerary": [], "missing_fields": ["出发日期"],
-                    "warning": "请填写今天或之后的出发日期，格式为 YYYY-MM-DD。"}
+            return {"plan": {"itinerary": [], "missing_fields": ["出发日期"],
+                    "warning": "请填写今天或之后的出发日期，格式为 YYYY-MM-DD。"}}
         cons["departure_date"] = departure
+    return {"cons": cons}
 
-    data = await load_data(cons)
-    data_done = time.perf_counter()
-    logger.info(f"[solve] data: attr={len(data['attractions'])} rest={len(data['restaurants'])} hotel={len(data['accommodations'])} ic={len(data['intercity_transport'])}")
+
+async def fetch_planning_data(state: PlanningState):
+    report_progress("data")
+    with stage("planning_data"):
+        return {"data": await load_data(state["cons"])}
+
+
+async def search_itinerary(state: PlanningState):
+    report_progress("search")
+    cons, data = state["cons"], state["data"]
+    started = time.perf_counter()
 
     def search():
         planner = Planner(cons, data)
@@ -151,10 +185,8 @@ async def solve(query: str):
         return True, fallback_result, planner.nodes + fallback.nodes, planner.bt + fallback.bt, warning
 
     ok, result, nodes, backtracks, partial_warning = await asyncio.to_thread(search)
-    search_done = time.perf_counter()
-    logger.info("[solve] slots_ms=%.1f data_ms=%.1f search_ms=%.1f nodes=%s backtracks=%s",
-                (slots_done - started) * 1000, (data_done - slots_done) * 1000,
-                (search_done - data_done) * 1000, nodes, backtracks)
+    logger.info("[solve] search_ms=%.1f nodes=%s backtracks=%s",
+                (time.perf_counter() - started) * 1000, nodes, backtracks)
     if isinstance(result, list):
         plan = {"people_number": cons["people_number"], "start_city": cons["start_city"],
                 "target_city": cons["target_city"], "itinerary": result,
@@ -171,7 +203,7 @@ async def solve(query: str):
                 f"暂未取得 {cons['departure_date']} 去程和 {cons['return_date']} 返程所需的完整铁路数据。"
                 "可检查预售日期，或稍后重新查询班次和票价。"
             )
-        return plan
+        return {"plan": plan}
 
     # 引擎已保证时间有序不重叠, 这里只兜底过滤深夜活动
     for day in plan.get("itinerary", []):
@@ -181,9 +213,22 @@ async def solve(query: str):
     activities = [act for day in plan.get("itinerary", []) for act in day.get("activities", [])]
     visited = {act["position"] for act in activities if act["type"] == "attraction"}
     if activity_cost(activities) > cons["budget"]:
-        return {"itinerary": [], "warning": "没有找到同时满足总预算和必去景点要求的行程。"}
+        return {"plan": {"itinerary": [], "warning": "没有找到同时满足总预算和必去景点要求的行程。"}}
     missing_required = set(cons.get("required_attractions", ())) - visited
     plan["unmet_attractions"] = sorted(missing_required)
     if missing_required and not plan.get("warning"):
         plan["warning"] = "已生成尽量满足要求的行程，但有必去景点未安排：" + "、".join(sorted(missing_required))
-    return plan
+    return {"plan": plan}
+
+
+_builder = StateGraph(PlanningState)
+_builder.add_node("extract", extract_constraints)
+_builder.add_node("validate", validate_constraints)
+_builder.add_node("fetch", fetch_planning_data)
+_builder.add_node("search", search_itinerary)
+_builder.add_edge(START, "extract")
+_builder.add_edge("extract", "validate")
+_builder.add_conditional_edges("validate", lambda state: END if "plan" in state else "fetch", [END, "fetch"])
+_builder.add_edge("fetch", "search")
+_builder.add_edge("search", END)
+planning_graph = _builder.compile()

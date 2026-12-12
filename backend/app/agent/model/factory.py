@@ -6,32 +6,25 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from app.agent.utils.config_handler import model_config
 
 import httpx
-import requests as req
+REQUEST_TIMEOUT = httpx.Timeout(connect=10, read=120, write=10, pool=10)
+CONNECTION_LIMITS = httpx.Limits(max_connections=16, max_keepalive_connections=8)
 
-REQUEST_TIMEOUT = (10, 120)  # (连接超时, 响应读取超时)，单位为秒
+# localhost requests bypass system proxies. Identity encoding preserves llama.cpp compatibility.
+HTTP_OPTIONS = {
+    "timeout": REQUEST_TIMEOUT,
+    "limits": CONNECTION_LIMITS,
+    "trust_env": False,
+    "headers": {"Accept-Encoding": "identity"},
+}
+_sync_client = httpx.Client(**HTTP_OPTIONS)
+_async_client = httpx.AsyncClient(**HTTP_OPTIONS)
 
-# 自定义传输层，兼容 llama.cpp 的 HTTP 服务, 本地模型
-class RequestsTransport(httpx.BaseTransport):
-    """用 requests 替代 httpx 的 HTTP 传输层，兼容 llama.cpp 的 HTTP 服务。"""
 
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
-        headers = dict(request.headers)
-        # 移除 httpx 默认的压缩请求头，llama.cpp 在 CPU 模式下处理压缩响应可能异常
-        headers.pop("accept-encoding", None)
-
-        resp = req.request(
-            method=request.method.decode() if isinstance(request.method, bytes) else request.method,
-            url=str(request.url),
-            headers=headers,
-            data=request.content,
-            timeout=REQUEST_TIMEOUT,
-        )
-        return httpx.Response(
-            status_code=resp.status_code,
-            headers=list(resp.headers.items()),
-            content=resp.content,
-            request=request,
-        )
+async def close_model_clients() -> None:
+    try:
+        await _async_client.aclose()
+    finally:
+        _sync_client.close()
 
 
 class BaseModelFactory(ABC):
@@ -46,7 +39,9 @@ class ChatModelFactory(BaseModelFactory):
             base_url="http://127.0.0.1:8080/v1",
             api_key="sk-no-key-required",
             temperature=temperature,
-            http_client=httpx.Client(transport=RequestsTransport()),
+            timeout=REQUEST_TIMEOUT,
+            http_client=_sync_client,
+            http_async_client=_async_client,
         )
     
 class EmbeddingFactory(BaseModelFactory):
@@ -55,7 +50,9 @@ class EmbeddingFactory(BaseModelFactory):
             model=model_config["embedding_model_name"],
             base_url="http://127.0.0.1:8081/v1",
             api_key="sk-no-key-required",
-            http_client=httpx.Client(transport=RequestsTransport()),
+            request_timeout=REQUEST_TIMEOUT,
+            http_client=_sync_client,
+            http_async_client=_async_client,
             check_embedding_ctx_length=False,  # 关掉 tiktoken 本地分词，发原始文本给 m3e
         )
     

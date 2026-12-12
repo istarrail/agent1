@@ -1,3 +1,5 @@
+import pytest
+
 from app.agent.travel.services.slot_filler import SlotFillerService
 
 
@@ -35,3 +37,21 @@ def test_structured_model_output_preserves_unknown_fields_and_rejects_negative_n
     assert result["target_city"] == "杭州"
     assert result["budget"] is None
     assert result["days"] == 2
+    assert result["people_number"] is None
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("帮我规划杭州一日游，总预算2000元", None),
+    ("人均预算800元", None),
+    ("我和朋友去杭州", None),
+    ("人数：？\n两个人的预算先留空", None),
+    ("杭州玩一天，2到3人", None),
+    ("杭州玩一天，三人左右", None),
+    ("杭州玩一天，两个人", 2),
+    ("我一个人去杭州", 1),
+    ("我独自去杭州", 1),
+    ("杭州4天1人，一共1800元", 1),
+    ("人数：3位", 3),
+])
+def test_planning_uses_party_size_stated_by_user(query, expected):
+    assert parser()._parse('{"people_number":1}', query=query)["people_number"] == expected

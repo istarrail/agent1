@@ -1,114 +1,138 @@
-"""
-RollingGo 酒店搜索 — 按城市搜酒店, 免费无限量
-申请 Key: rollinggo.store/apply  |  Key 在 .env: ROLLINGGO_KEY
-测试: python -m app.agent.travel.data_source.rollinggo_client
-"""
-import os, httpx, json
+"""Query RollingGo hotels over MCP Streamable HTTP."""
+
+import asyncio
+import json
+import math
+import os
+
+import httpx
 from dotenv import load_dotenv
-load_dotenv()
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import CallToolResult, TextContent
+
 from app.agent.utils.logger_handler import logger
 
 
-class RollingGoClient:
-    """按城市搜酒店，免费无限量"""
+ROLLINGGO_URL = "https://mcp.rollinggo.cn/mcp"
+HOTEL_TOOL = "searchHotels"
+load_dotenv()
 
+
+async def _find_hotel_tool(session: ClientSession) -> bool:
+    cursor = None
+    seen = set()
+    while True:
+        page = await session.list_tools(cursor=cursor)
+        if any(tool.name == HOTEL_TOOL for tool in page.tools):
+            return True
+        cursor = page.nextCursor
+        if not cursor or cursor in seen:
+            return False
+        seen.add(cursor)
+
+
+def _hotel_rows(result: CallToolResult, city: str, max_price: float, limit: int) -> list[dict]:
+    if result.isError:
+        return []
+    payloads = [result.structuredContent] if result.structuredContent is not None else []
+    for block in result.content:
+        if isinstance(block, TextContent):
+            try:
+                payloads.append(json.loads(block.text))
+            except ValueError:
+                continue
+    for payload in payloads:
+        hotels = payload.get("hotelInformationList") if isinstance(payload, dict) else None
+        if not isinstance(hotels, list):
+            continue
+        rows = []
+        for hotel in hotels:
+            if not isinstance(hotel, dict):
+                continue
+            name = hotel.get("name")
+            quote = hotel.get("price")
+            try:
+                price = float(quote["lowestPrice"]) if isinstance(quote, dict) else 0
+                lat = float(hotel.get("latitude") or 0)
+                lon = float(hotel.get("longitude") or 0)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if (not isinstance(name, str) or not name.strip() or not 0 < price <= max_price
+                    or not all(math.isfinite(value) for value in (price, lat, lon))):
+                continue
+            rows.append({"name": name.strip(), "city": city, "price": price,
+                         "lat": lat, "lon": lon, "numbed": "双人床"})
+            if len(rows) >= limit:
+                break
+        if rows:
+            return rows
+    return []
+
+
+class RollingGoClient:
     def __init__(self):
-        self.api_key = os.getenv("ROLLINGGO_KEY", "")
-        if not self.api_key:
-            logger.warning("ROLLINGGO_KEY 未设置")
+        self.api_key = os.getenv("ROLLINGGO_KEY", "").strip()
         self._client = httpx.AsyncClient(
-            base_url="https://mcp.rollinggo.cn",
             timeout=15.0,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-                "Authorization": f"Bearer {self.api_key}",
-            },
+            headers={"Authorization": f"Bearer {self.api_key}"},
         )
 
     async def search_hotels(
         self, city: str, max_price: float = 9999, guests: int = 2, limit: int = 20
     ) -> list[dict]:
-        """
-        按城市搜酒店
-        返回 [{name, price, lat, lon, numbed}, ...]
-        """
-        try:
-            resp = await self._client.post("/mcp", json={
-                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                "params": {
-                    "name": "searchHotels",
-                    "arguments": {
-                        "place": city,
-                        "placeType": "城市",
-                        "originQuery": f"{city}酒店",
-                        "filterOptions": {
-                            "maxPricePerNight": max_price,
-                        },
-                    },
-                },
-            })
-            data = resp.json()
-            content = data.get("result", {}).get("content", [])
-            if not content:
-                return self._fallback(city)
-
-            text = content[0].get("text", "")
-            try:
-                hotels_data = json.loads(text)
-                hotels = hotels_data.get("hotelInformationList", [])
-            except json.JSONDecodeError:
-                return self._fallback(city)
-
-            if not hotels:
-                return self._fallback(city)
-
-            return [
-                {
-                    "name": h.get("name", ""),
-                    "city": city,
-                    "price": float(h.get("price", {}).get("lowestPrice", 200)),
-                    "lat": float(h.get("latitude", 0)),
-                    "lon": float(h.get("longitude", 0)),
-                    "numbed": "双人床",
-                }
-                for h in hotels[:limit]
-            ]
-
-        except Exception as e:
-            logger.error("RollingGo异常: %s -> %s", city, e)
+        if limit <= 0:
+            return []
+        if not self.api_key:
+            logger.warning("[rollinggo] missing_api_key")
             return self._fallback(city)
+        try:
+            async with asyncio.timeout(20):
+                async with streamable_http_client(ROLLINGGO_URL, http_client=self._client) as (read, write, _):
+                    async with ClientSession(read, write) as session:
+                        await session.initialize()
+                        if not await _find_hotel_tool(session):
+                            logger.warning("[rollinggo] search_hotels_tool_unavailable")
+                            return self._fallback(city)
+                        result = await session.call_tool(HOTEL_TOOL, arguments={
+                            "place": city,
+                            "placeType": "城市",
+                            "originQuery": f"{city}酒店",
+                            "filterOptions": {"maxPricePerNight": max_price},
+                        })
+                        hotels = _hotel_rows(result, city, max_price, limit)
+                        if hotels:
+                            return hotels
+                        logger.warning("[rollinggo] no_usable_hotels tool_error=%s", result.isError)
+        except Exception as error:
+            logger.warning("[rollinggo] request_failed type=%s", type(error).__name__)
+        return self._fallback(city)
 
     def _fallback(self, city: str) -> list[dict]:
-        return [
-            {
-                "name": f"{city}快捷酒店",
-                "city": city,
-                "price": 200,
-                "lat": 0,
-                "lon": 0,
-                "numbed": "双人床",
-            }
-        ]
+        return [{
+            "name": f"{city}快捷酒店",
+            "is_reference": True,
+            "city": city,
+            "price": 200,
+            "lat": 0,
+            "lon": 0,
+            "numbed": "双人床",
+        }]
 
     async def close(self):
         await self._client.aclose()
 
 
-# 测试
 async def _test():
-    print("===== RollingGo =====\n")
-    c = RollingGoClient()
-    if not c.api_key:
-        print("ROLLINGGO_KEY 未设置")
-        return
-    hotels = await c.search_hotels("成都", max_price=500, limit=5)
-    print("成都酒店:")
-    for h in hotels:
-        print(f"  {h['name']} Y{h['price']} ({h['lat']},{h['lon']})")
-    await c.close()
-    print("\n===== 完成 =====")
+    client = RollingGoClient()
+    try:
+        hotels = await client.search_hotels("成都", max_price=500, limit=5)
+        for hotel in hotels:
+            label = "参考估价" if hotel.get("is_reference") else "RollingGo 报价"
+            print(f"{hotel['name']} {hotel['price']} 元（{label}）")
+    finally:
+        await client.close()
+
 
 if __name__ == "__main__":
-    import asyncio
     asyncio.run(_test())

@@ -1,136 +1,121 @@
-"""
-数据源层: 本地 JSON 优先 → API 兜底 → 追加 JSON
-用法:
-    df = await load_attractions("成都")
-    df = await load_restaurants("成都", "火锅")
-"""
-import json, asyncio
-from collections import Counter
+"""Redis-backed travel data with read-only reference data from the repository."""
+import asyncio
+import json
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
-import pandas as pd
-from app.agent.travel.data_source.amap_client import AmapClient
-from app.agent.utils.logger_handler import logger
+from urllib.parse import quote
 
-DATA_DIR = Path(__file__).parent.parent.parent.parent / "data"
+import pandas as pd
+from redis.exceptions import RedisError
+
+from app.agent.travel.data_source.amap_client import AmapClient
+from app.agent.travel.data_source.rollinggo_client import RollingGoClient
+from app.agent.travel.data_source import transport_client
+from app.agent.utils.logger_handler import logger
+from app.config.cache_config import redis_client
+
+
+DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 ATTRACTIONS_FILE = DATA_DIR / "attractions.json"
 RESTAURANTS_FILE = DATA_DIR / "restaurants.json"
-_lock = asyncio.Lock()
+TRANSPORT_FILE = DATA_DIR / "transport.json"
+CHINA_TIME = timezone(timedelta(hours=8))
+POI_TTL = 24 * 60 * 60
+HOTEL_TTL = 15 * 60
+RAIL_CACHE_TTL = timedelta(minutes=30)
+RAIL_REFERENCE_TTL = 7 * 24 * 60 * 60
+BED_CAPACITY = {"双人床": 2, "大床房": 2, "单人床": 1, "家庭房": 4, "三人间": 3}
 
 
-def _read_json(path: Path) -> list[dict]:
-    if not path.exists():
+def _key(kind: str, *parts: str) -> str:
+    return ":".join(("tracord", "travel", "v1", kind, *(quote(part, safe="") for part in parts)))
+
+
+async def _cached_rows(key: str) -> list[dict]:
+    try:
+        async with asyncio.timeout(1):
+            value = await redis_client.get(key)
+        rows = json.loads(value) if value else []
+    except (RedisError, TimeoutError, ValueError) as error:
+        logger.warning("[travel_cache] read_failed type=%s", type(error).__name__)
         return []
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return []
+    return rows
 
 
-def _write_json(path: Path, data: list[dict]):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+async def _save_rows(rows: list[dict], ttl: int, *keys: str) -> None:
+    if not rows:
+        return
+    try:
+        data = json.dumps(rows, ensure_ascii=False, allow_nan=False)
+        async with asyncio.timeout(1):
+            async with redis_client.pipeline(transaction=True) as pipe:
+                for key in keys:
+                    pipe.set(key, data, ex=ttl)
+                await pipe.execute()
+    except (RedisError, TimeoutError, ValueError, TypeError) as error:
+        logger.warning("[travel_cache] write_failed type=%s", type(error).__name__)
 
 
-def _append_new(existing: list[dict], new_data: list[dict],
-                max_per_city: int = 0) -> list[dict]:
-    """追加新数据，超上限则跳过"""
-    if max_per_city > 0:
-        counts = Counter(d["city"] for d in existing)
+@lru_cache(maxsize=3)
+def _reference_rows(path: Path) -> list[dict]:
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    except (OSError, ValueError) as error:
+        logger.warning("[travel_data] reference_unavailable file=%s type=%s", path.name, type(error).__name__)
+        return []
 
-    added = []
-    for d in new_data:
-        if max_per_city > 0 and counts.get(d["city"], 0) >= max_per_city:
-            continue
-        added.append(d)
-        if max_per_city > 0:
-            counts[d["city"]] += 1
 
-    return existing + added
+async def _load_pois(city: str, kind: str, path: Path, cuisine: str | None = None) -> pd.DataFrame:
+    key = _key(kind, city, cuisine or "")
+    rows = await _cached_rows(key)
+    if not rows:
+        rows = [
+            row for row in await asyncio.to_thread(_reference_rows, path)
+            if row.get("city") == city and (not cuisine or cuisine in (row.get("cuisine") or ""))
+        ]
+        if not rows:
+            client = AmapClient()
+            try:
+                if kind == "attractions":
+                    rows = await client.search_attractions(city)
+                else:
+                    rows = await client.search_restaurants(city, keyword=cuisine or f"{city}特色菜")
+            finally:
+                await client.close()
+        await _save_rows(rows, POI_TTL, key)
+    return pd.DataFrame(rows)
 
 
 async def load_attractions(city: str) -> pd.DataFrame:
-    """本地有→直接用 | 本地没有→高德→追加 JSON→返回"""
-    async with _lock:
-        all_data = _read_json(ATTRACTIONS_FILE)
-        local = [d for d in all_data if d["city"] == city]
-
-        if local:
-            logger.info(f"[景点] {city}: 本地 {len(local)} 条")
-            return pd.DataFrame(local)
-
-        logger.info(f"[景点] {city}: 本地无, 调用高德...")
-        client = AmapClient()
-        try:
-            new_data = await client.search_attractions(city)
-        finally:
-            await client.close()
-
-        if not new_data:
-            return pd.DataFrame()
-
-        all_data = _append_new(all_data, new_data, max_per_city=70)
-        _write_json(ATTRACTIONS_FILE, all_data)
-
-        result = [d for d in all_data if d["city"] == city]
-        logger.info(f"[景点] {city}: 新增 {len(result)} 条")
-        return pd.DataFrame(result)
+    return await _load_pois(city, "attractions", ATTRACTIONS_FILE)
 
 
-async def load_restaurants(city: str, cuisine: str = None) -> pd.DataFrame:
-    """本地有→直接用 | 本地没有→高德→追加 JSON→返回"""
-    async with _lock:
-        all_data = _read_json(RESTAURANTS_FILE)
-        local = [d for d in all_data if d["city"] == city]
-        if cuisine:
-            local = [d for d in local if cuisine in d.get("cuisine", "")]
-
-        if local:
-            logger.info(f"[餐厅] {city} {cuisine or ''}: 本地 {len(local)} 条")
-            return pd.DataFrame(local)
-
-        search_kw = cuisine or f"{city}特色菜"
-        logger.info(f"[餐厅] {city} {search_kw}: 本地无, 调用高德...")
-        client = AmapClient()
-        try:
-            new_data = await client.search_restaurants(city, keyword=search_kw)
-        finally:
-            await client.close()
-
-        if not new_data:
-            return pd.DataFrame()
-
-        all_data = _append_new(all_data, new_data, max_per_city=100)
-        _write_json(RESTAURANTS_FILE, all_data)
-
-        result = [d for d in all_data if d["city"] == city]
-        if cuisine:
-            result = [d for d in result if cuisine in d.get("cuisine", "")]
-        logger.info(f"[餐厅] {city} {search_kw}: 新增 {len(result)} 条")
-        return pd.DataFrame(result)
+async def load_restaurants(city: str, cuisine: str | None = None) -> pd.DataFrame:
+    return await _load_pois(city, "restaurants", RESTAURANTS_FILE, cuisine)
 
 
 async def load_hotels(city: str, max_price: float = 9999) -> pd.DataFrame:
-    from app.agent.travel.data_source.rollinggo_client import RollingGoClient
-    client = RollingGoClient()
-    try:
-        hotels = await client.search_hotels(city, max_price=max_price)
-    finally:
-        await client.close()
-    if not hotels:
-        return pd.DataFrame()
-    BED_MAP = {"双人床": 2, "大床房": 2, "单人床": 1, "家庭房": 4, "三人间": 3}
-    for h in hotels:
-        h["numbed"] = BED_MAP.get(str(h.get("numbed", "")), 2)
-    return pd.DataFrame(hotels)
-
-
-TRANSPORT_FILE = DATA_DIR / "transport.json"
-CHINA_TIME = timezone(timedelta(hours=8))
-RAIL_CACHE_TTL = timedelta(minutes=30)
+    key = _key("hotels", city, str(float(max_price)))
+    rows = await _cached_rows(key)
+    if not rows:
+        client = RollingGoClient()
+        try:
+            rows = await client.search_hotels(city, max_price=max_price)
+        finally:
+            await client.close()
+        rows = [
+            {**row, "numbed": BED_CAPACITY.get(str(row.get("numbed", "")), 2)}
+            for row in rows
+        ]
+        await _save_rows([row for row in rows if not row.get("is_reference")], HOTEL_TTL, key)
+    return pd.DataFrame(rows)
 
 
 def _usable_rides(rows: list[dict]) -> list[dict]:
-    # The planner uses a single-day timeline for each intercity leg.
     return [
         row for row in rows
         if isinstance(row.get("Cost"), (int, float)) and 0 < row["Cost"] < float("inf")
@@ -149,41 +134,48 @@ def _recent_rail_quote(row: dict, now: datetime) -> bool:
 
 
 async def load_transport(from_city: str, to_city: str, travel_date: date | None = None) -> pd.DataFrame:
-    """Reuse fresh quotes for the requested date, otherwise label route history as reference."""
-    key = f"{from_city}→{to_city}"
     now = datetime.now(CHINA_TIME)
     today = now.date()
     last_bookable = today + timedelta(days=14)
     requested = travel_date.isoformat() if travel_date else None
-    async with _lock:
-        route = _usable_rides([row for row in _read_json(TRANSPORT_FILE) if row.get("_key") == key])
-
+    query_date = requested or last_bookable.isoformat()
     in_window = travel_date is not None and today <= travel_date <= last_bookable
-    records = [row for row in route if in_window and row.get("service_date") == requested
-               and _recent_rail_quote(row, now)]
+    route = f"{from_city}→{to_city}"
+    dated_key = _key("rail", from_city, to_city, query_date)
+    latest_key = _key("rail", from_city, to_city, "latest")
+    dated = _usable_rides(await _cached_rows(dated_key)) if requested else []
+    records = [
+        row for row in dated if in_window and row.get("service_date") == requested
+        and _recent_rail_quote(row, now)
+    ]
     verified = bool(records)
-    if not records and (in_window or (travel_date is None and not route)):
-        from app.agent.travel.data_source.transport_client import search_trains
 
-        query_date = requested or last_bookable.isoformat()
-        df = await search_trains(from_city, to_city, query_date)
-        queried_at = datetime.now(CHINA_TIME).isoformat(timespec="seconds")
-        records = [
-            {**row, "_key": key, "service_date": query_date, "queried_at": queried_at}
-            for row in _usable_rides(df.to_dict("records"))
-        ]
-        if records:
-            verified = in_window
-            async with _lock:
-                cache = [row for row in _read_json(TRANSPORT_FILE)
-                         if (row.get("_key"), row.get("service_date")) != (key, query_date)]
-                _write_json(TRANSPORT_FILE, cache + records)
+    if not records:
+        latest = _usable_rides(await _cached_rows(latest_key))
+        if not latest and not dated:
+            seed = _usable_rides([
+                row for row in await asyncio.to_thread(_reference_rows, TRANSPORT_FILE)
+                if row.get("_key") == route
+            ])
+            if seed:
+                best = max(seed, key=lambda row: (
+                    requested is not None and row.get("service_date") == requested,
+                    row.get("queried_at") or "",
+                ))
+                latest = [row for row in seed if row.get("service_date") == best.get("service_date")]
 
-    if not records and route:
-        latest = max(route, key=lambda row: (
-            row.get("service_date") == requested and requested is not None, row.get("queried_at") or ""
-        ))
-        records = [row for row in route if row.get("service_date") == latest.get("service_date")]
+        if in_window or (travel_date is None and not latest):
+            df = await transport_client.search_trains(from_city, to_city, query_date)
+            queried_at = datetime.now(CHINA_TIME).isoformat(timespec="seconds")
+            records = [
+                {**row, "service_date": query_date, "queried_at": queried_at}
+                for row in _usable_rides(df.to_dict("records"))
+            ]
+            if records:
+                verified = in_window
+                await _save_rows(records, RAIL_REFERENCE_TTL, dated_key, latest_key)
+        if not records:
+            records = dated or latest
 
     df = pd.DataFrame([
         {**row, "transport_status": "date_matched" if verified else "reference"}

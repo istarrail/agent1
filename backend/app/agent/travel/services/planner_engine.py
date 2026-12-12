@@ -108,6 +108,7 @@ class Planner:
         self.people = max(1, int(cons.get("people_number", 1)))
         self.budget = float(cons.get("overall_budget") or 0)
         self.required_attractions = frozenset(cons.get("required_attractions", ()))
+        self.excluded_attractions = cons.get("excluded_attractions_by_day", {})
         self.require_all_required = require_all_required
         self.split = self._split_budget()
 
@@ -435,7 +436,7 @@ class Planner:
         # 景点(截止: 下一餐窗口 / 收尾时间)
         deadline = self._deadline(ctx, place, lunch_done, dinner_done, last)
         if now < deadline:
-            opts += self._attraction_slots(ctx, now, place, deadline,
+            opts += self._attraction_slots(ctx, day, now, place, deadline,
                                            lunch_done, dinner_done)
             if not acts or acts[-1].get("type") != "free":
                 opts += self._free_slots(now, deadline, place,
@@ -492,10 +493,13 @@ class Planner:
         return slots
 
     #景点候选槽位: 营业时间内、游览时长够、不超截止时刻
-    def _attraction_slots(self, ctx, now, place, deadline, lunch_done, dinner_done):
+    def _attraction_slots(self, ctx, day, now, place, deadline, lunch_done, dinner_done):
         cands = []
+        excluded = set(self.excluded_attractions.get("all", ())) | set(
+            self.excluded_attractions.get(str(day + 1), ())
+        )
         for a in self.attractions:
-            if a["name"] in ctx["visited_a"] or a["open"] is None or a["close"] is None:
+            if a["name"] in excluded or a["name"] in ctx["visited_a"] or a["open"] is None or a["close"] is None:
                 continue
             dur = self._travel_min(place, a["name"])
             start = max(now + dur, a["open"])

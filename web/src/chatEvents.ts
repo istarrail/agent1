@@ -1,7 +1,10 @@
 import { isChatResult } from "./itinerary";
-import type { ChatResult } from "./types";
+import type { ChatResult, ChatStage } from "./types";
 
-export async function readChatEvents(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<ChatResult> {
+export async function readChatEvents(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  onStage?: (stage: ChatStage) => void,
+): Promise<ChatResult> {
   const decoder = new TextDecoder();
   let buffer = "";
   let result: ChatResult | undefined;
@@ -17,6 +20,8 @@ export async function readChatEvents(reader: ReadableStreamDefaultReader<Uint8Ar
         .map((line) => line.slice(5).replace(/^ /, "")).join("\n");
       const frame = JSON.parse(data);
       if (frame?.version !== 1) throw new Error("助手响应版本不受支持。");
+      if (event === "stage" && ["routing", "slots", "data", "search"].includes(frame.stage))
+        onStage?.(frame.stage);
       if (event === "result") {
         if (result || !isChatResult(frame.result)) throw new Error("助手返回的结果格式异常。");
         result = frame.result;

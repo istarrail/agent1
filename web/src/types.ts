@@ -74,8 +74,15 @@ export type ChatStatus = "success" | "partial" | "clarification" | "no_solution"
 export interface ChatResult {
   status: ChatStatus;
   message: string;
-  data: Itinerary | { missing_fields?: string[]; warning?: string } | null;
+  code?: string | null;
+  data: ((Itinerary | { missing_fields?: string[]; warning?: string }) & { draft?: PlanningDraftRef }) | null;
 }
+export interface PlanningDraftRef {
+  thread_id: string;
+  revision: number;
+}
+
+export type ChatStage = "routing" | "slots" | "data" | "search";
 export interface Message {
   id: string;
   role: "user" | "assistant";

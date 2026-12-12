@@ -1,0 +1,154 @@
+{
+  "clean": {
+    "off": {
+      "samples": 36,
+      "successes": 21,
+      "controlled_failures": 0,
+      "requests_with_reselection": 0,
+      "supervisor_reselections": 0,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 1096.1,
+      "p95_ms": 13392.5
+    },
+    "reroute": {
+      "samples": 36,
+      "successes": 27,
+      "controlled_failures": 0,
+      "requests_with_reselection": 6,
+      "supervisor_reselections": 6,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 1001.6,
+      "p95_ms": 14188.9
+    },
+    "reroute_and_retry": {
+      "samples": 36,
+      "successes": 27,
+      "controlled_failures": 0,
+      "requests_with_reselection": 6,
+      "supervisor_reselections": 6,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 1054.1,
+      "p95_ms": 12819.4
+    }
+  },
+  "wrong_first_route": {
+    "off": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 0,
+      "requests_with_reselection": 0,
+      "supervisor_reselections": 0,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 936.8,
+      "p95_ms": 14486.6
+    },
+    "reroute": {
+      "samples": 36,
+      "successes": 30,
+      "controlled_failures": 0,
+      "requests_with_reselection": 36,
+      "supervisor_reselections": 39,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 1981.3,
+      "p95_ms": 25898.0
+    },
+    "reroute_and_retry": {
+      "samples": 36,
+      "successes": 30,
+      "controlled_failures": 0,
+      "requests_with_reselection": 36,
+      "supervisor_reselections": 39,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 2287.8,
+      "p95_ms": 24319.2
+    }
+  },
+  "transient_target_timeout": {
+    "off": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 0,
+      "requests_with_reselection": 0,
+      "supervisor_reselections": 0,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 929.1,
+      "p95_ms": 14882.2
+    },
+    "reroute": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 24,
+      "requests_with_reselection": 36,
+      "supervisor_reselections": 42,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 2502.6,
+      "p95_ms": 30521.6
+    },
+    "reroute_and_retry": {
+      "samples": 36,
+      "successes": 36,
+      "controlled_failures": 0,
+      "requests_with_reselection": 0,
+      "supervisor_reselections": 0,
+      "requests_with_timeout_retry": 36,
+      "child_timeout_retries": 36,
+      "duplicate_failures": 0,
+      "p50_ms": 982.5,
+      "p95_ms": 15256.5
+    }
+  },
+  "permanent_failure": {
+    "off": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 0,
+      "requests_with_reselection": 0,
+      "supervisor_reselections": 0,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 962.5,
+      "p95_ms": 15185.4
+    },
+    "reroute": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 27,
+      "requests_with_reselection": 27,
+      "supervisor_reselections": 30,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 2034.9,
+      "p95_ms": 14414.9
+    },
+    "reroute_and_retry": {
+      "samples": 36,
+      "successes": 0,
+      "controlled_failures": 27,
+      "requests_with_reselection": 27,
+      "supervisor_reselections": 30,
+      "requests_with_timeout_retry": 0,
+      "child_timeout_retries": 0,
+      "duplicate_failures": 0,
+      "p50_ms": 1958.8,
+      "p95_ms": 14604.3
+    }
+  }
+}

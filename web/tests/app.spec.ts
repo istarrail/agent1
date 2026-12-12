@@ -337,7 +337,7 @@ test("planning draft prefills saved data, keeps history and sends only after edi
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByRole("heading", { name: "1 天的旅行提案" })).toBeVisible();
   expect(calls.filter((c) => c.path === "/agent/chat").map((c) => c.body)).toEqual([
-    { query: expected + "\n出发地：上海；天数：3；人数：2。", mode: "travel_plan" },
+    { query: expected + "\n出发地：上海；天数：3；人数：2。", mode: "travel_plan", remember_plan: true },
   ]);
   expect(errors).toEqual([]);
 });
@@ -363,7 +363,8 @@ test("planning draft selects a city, reports missing data and permits retry", as
 
 test("dated draft shows SSE status, railway provenance and budget revision", async ({ page }) => {
   const { errors } = await setup(page);
-  const queries: string[] = [];
+  const submissions: Record<string, unknown>[] = [];
+  const draftRef = { thread_id: "8bf53f96-906d-4c96-aeec-5dea1765ea85", revision: 1 };
   const date = "2026-12-01";
   const dated = {
     ...plan,
@@ -383,14 +384,14 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
   };
   await page.route("**/api/agent/chat", (route) => {
     expect(route.request().headers().accept).toBe("text/event-stream");
-    queries.push(route.request().postDataJSON().query);
+    submissions.push(route.request().postDataJSON());
     const event = (name: string, data = {}) =>
       `event: ${name}\ndata: ${JSON.stringify({ version: 1, ...data })}\n\n`;
     return route.fulfill({
       contentType: "text/event-stream",
-      body: event("start") + event("result", {
-        result: { status: "partial", message: "", data: dated },
-      }) + (queries.length === 1 ? event("done") : ""),
+      body: event("start") + event("stage", { stage: "search" }) + event("result", {
+        result: { status: "partial", message: "", data: { ...dated, draft: draftRef } },
+      }) + (submissions.length === 1 ? event("done") : ""),
     });
   });
   await page.goto("/plans?city=330100");
@@ -405,14 +406,17 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
   await expect(page.getByText(/2026-12-01 班次 · 查询时票价.*北京时间/)).toBeVisible();
   await expect(page.getByText("参考班次与估价（参考日期 2026-11-26）")).toBeVisible();
 
+  await page.reload();
   await page.getByRole("button", { name: "修改预算" }).click();
-  await expect(input).toHaveValue(draft);
+  await expect(input).toHaveValue("总预算：");
   await input.pressSequentially("650");
-  const revised = draft.replace("总预算：500.00 元", "总预算：650");
-  await expect(input).toHaveValue(revised);
+  await expect(input).toHaveValue("总预算：650");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByText("执行中断，未收到完整响应。")).toBeVisible();
-  expect(queries).toEqual([draft, revised]);
+  expect(submissions).toEqual([
+    { query: draft, mode: "travel_plan", remember_plan: true },
+    { query: "总预算：650", request_id: expect.any(String), remember_plan: true, ...draftRef },
+  ]);
   expect(errors).toEqual([]);
 });
 
@@ -481,6 +485,61 @@ test("interrupted billing retries the same request after a reload", async ({ pag
   expect(submissions[0].request_id).toMatch(/^[0-9a-f-]{36}$/);
   expect(submissions[1]).toEqual(submissions[0]);
   expect(errors).toEqual([]);
+});
+
+test("ordinary chat resumes the active itinerary after reload", async ({ page }) => {
+  await setup(page);
+  const draft = { thread_id: "8bf53f96-906d-4c96-aeec-5dea1765ea85", revision: 1 };
+  const submissions: Record<string, unknown>[] = [];
+  await page.route("**/api/agent/chat", (route) => {
+    submissions.push(route.request().postDataJSON());
+    const first = submissions.length === 1;
+    const frame = {
+      version: 1,
+      result: {
+        status: first ? "clarification" : "success",
+        message: first ? "请补充人数。" : "已更新人数。",
+        data: { draft: { ...draft, revision: submissions.length } },
+      },
+    };
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: result\ndata: ${JSON.stringify(frame)}\n\nevent: done\ndata: {"version":1}\n\n`,
+    });
+  });
+  await page.goto("/assistant");
+  const input = page.getByLabel("发送给旅行助手的消息");
+  await input.fill("帮我规划去杭州的行程");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByText("请补充人数。")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "退出规划" })).toBeVisible();
+  await input.fill("人数 2 人");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByText("已更新人数。")).toBeVisible();
+  expect(submissions).toEqual([
+    { query: "帮我规划去杭州的行程", request_id: expect.any(String), remember_plan: true },
+    { query: "人数 2 人", request_id: expect.any(String), remember_plan: true, ...draft },
+  ]);
+});
+
+test("uncertain business outcomes prompt verification without offering resend", async ({ page }) => {
+  await setup(page);
+  const message = "业务工具已开始执行，请先查看账单或城市记录。";
+  await page.route("**/api/agent/chat", (route) => route.fulfill({
+    contentType: "text/event-stream",
+    body: `event: result\ndata: ${JSON.stringify({ version: 1, result: {
+      status: "tool_error", message, data: null, code: "operation_outcome_unknown",
+    } })}\n\nevent: done\ndata: {"version":1}\n\n`,
+  }));
+  await page.goto("/assistant");
+  await page.getByLabel("发送给旅行助手的消息").fill("记一笔杭州餐饮28元");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole("button", { name: "重试上次发送" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole("button", { name: "重试上次发送" })).toHaveCount(0);
 });
 
 test("malformed itinerary leaves the assistant usable", async ({ page }) => {
