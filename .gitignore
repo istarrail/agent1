@@ -19,6 +19,7 @@ __pycache__/
 # Local data, model weights, and runtime output
 /backend/app/data/
 /backend/app/agent/md5.text
+/backend/app/agent/logs/
 /backend/docs/
 /backend/evaluation/results/
 /backend/evaluation/ablations.local.yml
@@ -32,18 +33,15 @@ chroma_db/
 .tmp/
 .tmp_pytest*/
 
-# Web and Flutter build artifacts
+# Local mobile checkout and Web build artifacts
+/frontend/
+/competition_docs/
 node_modules/
 /web/dist/
 /web/test-results/
 /web/playwright-report/
 /web/.live-fixture.json
 *.tsbuildinfo
-/frontend/build/
-/frontend/.dart_tool/
-/frontend/android/build/
-/frontend/android/app/build/
-/frontend/android/local.properties
 
 # Local editor and OS files
 .vscode/

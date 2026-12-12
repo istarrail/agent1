@@ -1,63 +1,68 @@
 # 固定评测与消融实验（v2）
 
-本目录提供可执行的**受控组件评测**：真实本地模型路由、槽位生成、m3e/Chroma 检索、`Planner.search()` 和生产 supervisor/harness。规划使用冻结的交通/景点/酒店 fixture，便于四组公平比较，不调用实时地图、12306，也不写入用户业务数据。它不等同于完整生产系统的端到端性能测试；记账/城市工具在此只测路由，实际业务行为由 pytest 验证。
+评测使用本地 llama.cpp 模型、m3e/Chroma 和固定样本。行程搜索使用冻结的交通、景点和酒店数据，故障对照使用生产 Supervisor 与固定子 Agent 响应。评测范围包括选路、槽位、规划约束和检索，线上服务延迟及业务写入由独立的集成测试覆盖。
 
 ## 当前验证状态
 
-2026-11-18 已完成基础组和基础+RAG+harness 组各 240 条×3 轮，共 1440 条真实预测。三轮均值：路由均为 88.00%，槽位整条匹配从 0% 到 94.33%，严格规划成功率从 0% 到 60.00%；RAG 组过滤后 Recall@5 为 100%，但组件无答案拒答率仅 30.00%。详见 [完整结果](reports/20261118/RESULTS.md) 与 [审计/检查记录](reports/20261118/REVIEW_NOTES.md)。复现汇总命令（需两组各三轮完成）：
+2026-11-18 已完成基础组和基础+RAG+harness 组各 240 条×3 轮，共 1440 条真实预测。三轮均值：路由均为 88.00%，槽位整条匹配从 0% 到 94.33%，严格规划成功率从 0% 到 60.00%；RAG 组过滤后 Recall@5 为 100%，但组件无答案拒答率仅 30.00%。详见 [完整结果](reports/20261118/RESULTS.md) 与 [审计/检查记录](reports/20261118/REVIEW_NOTES.md)。重跑并汇总这两组配置可用以下命令。
 
 ```powershell
 .\.venv\Scripts\python.exe -m evaluation.execute --only base --output evaluation/results/20261118-base-bounded
 .\.venv\Scripts\python.exe -m evaluation.execute --only base --diagnostic-rag --output evaluation/results/20261118-rag-bounded
-.\.venv\Scripts\python.exe -m evaluation.report_results --runs evaluation/results/20261118-base-bounded evaluation/results/20261118-rag-bounded --output evaluation/reports/20261118
+.\.venv\Scripts\python.exe -m evaluation.report_results --runs evaluation/results/20261118-base-bounded evaluation/results/20261118-rag-bounded --output evaluation/results/20261118-recomputed
 ```
 
-重新运行须换用尚不存在的结果目录，汇总时传入对应新路径。基础组 vs 基础+RAG+harness 同时改变两个因素，只支持整体描述，不能证明 harness 的单独因果收益。现有 240 条任务记录含 30 个跨任务重复问题，历史调参隔离未知，按合成开发基准报告。
-
-2026-11-17：48 项 pytest 通过；v2 数据校验通过；已实跑基础模型小样本与 base+RAG+harness 诊断，各 3 条。诊断中真实 m3e 检索返回的 `doc_id` 与金标一致，真实规划器生成了往返行程。基础组样本存在槽位抽取失败，结果照实保留。
-
-**尚未完成四组完整实验**：配置中的 `tracord-tool-calling-lora.gguf` 尚不存在。不能把其他来源不明的 GGUF 改名充当 LoRA，不能把本次诊断结果用于简历效果结论。
+重新运行须换用尚不存在的结果目录，汇总时传入对应新路径。基础组 vs 基础+RAG+harness 同时改变两个因素，只支持整体描述，不能证明 harness 的单独因果收益。现有 240 条任务记录含 30 个跨任务重复问题，历史调参隔离未知，因此将结果记为合成开发集指标。
 
 ## 安装与验证
 
-在 `D:\项目\agent1\tracord-personal\backend` 的 PowerShell 中执行，所有输出位于 D 盘：
+从仓库根目录进入 `backend`，在 PowerShell 中执行。
 
 ```powershell
 # 如已有依赖则不必重复安装；测试额外需要 pytest/pytest-asyncio/httpx/aiosqlite
-.\.venv\Scripts\python.exe -m pip install -e ".[test]" --cache-dir D:\项目\pip-cache
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
 .\.venv\Scripts\python.exe -m pytest -q --basetemp=.tmp/pytest-manual -p no:cacheprovider
 .\.venv\Scripts\python.exe -m evaluation.execute --validate-only
 .\.venv\Scripts\python.exe -m evaluation.execute --preflight
 ```
 
-每次测试可选择新的 `--basetemp` 目录。CI 已配置 Python 3.13、pytest 和数据校验，远端执行需推送代码后查看 Actions。
+每次测试可选择新的 `--basetemp` 目录。GitHub Actions 运行后端测试和数据完整性校验。
 
-## 一条命令运行
+## 单独测 harness
 
-每次模型响应上限为 protocol.max_output_tokens（当前 512），请求超时 45 秒，禁止 SDK 自动重试。该预算适用于路由、槽位和 RAG 回答，不限制规划器产生的行程 JSON。正式对比必须使用相同预算；预算截断/格式错误照实计失败。
+用同一份本地 Qwen GGUF 比较三组：关闭 harness、仅重路由、重路由加同一子 Agent 超时重试。测试请求经过生产 Supervisor，子 Agent 使用固定响应，分别测无注入、首次误路由、正确子 Agent 首次超时和持续故障。12 条输入默认执行 3 轮，每轮对同一个输入和场景共用种子，并交替调整三组的执行顺序，共 432 次请求。评测不会调用外部数据源或写业务库。
 
-先核对 `ablations.yml` 中 llama-server、基础模型、embedding 模型和 LoRA 的实际路径。LoRA 必须是与该基础模型兼容的 GGUF adapter，包含训练记录；执行器通过 `--lora` 加载，不会自动训练或下载。若仅持有合并后的微调模型，需要另外实现并记录对应加载方案，不能直接作为 adapter 填入。
+命令从 `backend` 目录执行。将 llama-server 加入 `PATH`，或把下方 `--server` 参数替换成可执行文件路径。`--gpu-layers` 默认为 0，可按设备调整。每次运行使用新的输出目录。
 
-```powershell
-# 无 LoRA 时先检查基础组，每种任务取 1 条，共 3 条；smoke=true
+~~~powershell
+.\.venv\Scripts\python.exe -m evaluation.harness_ablation --server (Get-Command llama-server).Source --gpu-layers 99 --repeats 3 --output evaluation/results/harness-v1-local
+~~~
+
+输出的 `predictions.jsonl` 包含模型原始选路、实际执行选路、子 Agent 调用和耗时。`supervisor_reselections` 统计重新进入 Supervisor 的次数，`child_timeout_retries` 统计同一子 Agent 的超时重试次数。`summary.json` 按场景和策略汇总两个计数、成功数、受控失败数和 P50/P95。 [样本](datasets/harness_v1.jsonl) · [三组对照](reports/20261212-harness/RESULTS.md) · [历史开关对照](reports/20261130/RESULTS.md)
+
+在线上，普通聊天的高置信度直连和 Supervisor 路径共用一次超时重试。业务 Agent 的任意工具一旦开始运行，若后续抛出异常，后端返回 `operation_outcome_unknown`，Web 收起该请求的重发入口并提示用户核对记录。显式旅行规划与草稿续改由独立工作流执行。故障注入立即抛出超时，报告中的延迟不包含真实网络等待或业务工具耗时。
+
+## 运行组件评测
+
+默认配置包含四组 Qwen 对照，分别为基础模型、基础模型加 RAG、基础模型加 Harness、基础模型加两者。每组共用固定样本、种子和温度，默认重复三轮。运行时输出上限为 512 tokens，请求超时 45 秒。
+
+| 配置 | 默认值 | 环境变量 |
+| --- | --- | --- |
+| llama-server | 从 `PATH` 查找 `llama-server` | `LLAMA_SERVER` |
+| 对话 GGUF | `models/qwen3.5-0.8b.gguf` | `TRACORD_BASE_MODEL` |
+| 向量 GGUF | `models/m3e-small.gguf` | `TRACORD_EMBEDDING_MODEL` |
+
+相对路径从 `backend` 解析。可以复制 `evaluation/ablations.yml` 到已忽略的 `evaluation/ablations.local.yml`，修改后用 `--config` 加载。有兼容的 GGUF LoRA adapter 时，在本地配置的实验项中填写 `lora` 路径，执行器会通过 `--lora` 加载。合并后的 GGUF 模型使用 `base_model` 配置。
+
+~~~powershell
+.\.venv\Scripts\python.exe -m evaluation.execute --preflight
 .\.venv\Scripts\python.exe -m evaluation.execute --only base --limit 1 --repeats 1
+.\.venv\Scripts\python.exe -m evaluation.execute --output evaluation/results/base-rag-harness
+~~~
 
-# 验证真实 RAG，输出组名为 base_rag_diagnostic，不冒充 LoRA 消融
-.\.venv\Scripts\python.exe -m evaluation.execute --only base --diagnostic-rag --limit 1 --repeats 1
+`--case-id` 可限定样本，`--limit` 按任务限制数量。报告会标记小样本运行。历史报告使用当时的代码与指标口径。
 
-# LoRA 准备完毕后，四组各跑 240 条、重复三次，共 2880 条预测
-.\.venv\Scripts\python.exe -m evaluation.execute
-```
-
-基础组、LoRA、LoRA+RAG、LoRA+RAG+harness 共用样本顺序、温度、并发度 1；各轮请求使用 seed+repeat，规划器也设置随机种子。不同硬件/推理库仍可能存在数值差异。harness 关闭时单次执行，开启时使用真实的结构化验收和重路由。固定实验顺序可能有热机影响，正式报告需披露。
-
-也可使用同一个基础模型，单独切换检索和 harness：
-
-```powershell
-.\.venv\Scripts\python.exe -m evaluation.execute --only base base_rag base_harness base_rag_harness --repeats 1 --output evaluation/results/base-rag-harness
-```
-
-这四组不需要 LoRA。可用 `--case-id` 指定样本做快速验证，清单会记录实际样本 ID，并将结果标为小样本。规划记录带有槽位提取、fixture 准备和搜索耗时，攻略记录带有检索与回答耗时。当前执行器使用新版结构化槽位和严格总预算搜索，攻略与线上共用检索阈值、证据判断及实时信息提示。11 月 18 日的历史报告使用旧实现，直接并列时需要注明实现与运行口径变化。
+如需查看微调的工具调用数据格式，可运行 `python scripts/gen_finetune_data.py`。命令导出四条演示样例，已有训练数据保存在 `train_data/`。
 
 默认独占 `18080/18081`，不会终止用户现有 `8080/8081` 服务；端口占用会直接报错。embedding 使用 `--pooling mean`。执行器启动/关闭自己创建的进程，模型健康检查超时 90 秒，请求有超时且记录错误。运行失败时保留已写入 JSONL，不会伪造补齐结果。
 
@@ -91,7 +96,7 @@ v2 包含 150 条意图/槽位、40 个规划、50 条 RAG；每个任务内问�
 .\.venv\Scripts\python.exe -c "from app.agent.travel.services.vector_store import VectorStoreService; VectorStoreService().load_document()"
 ```
 
-新入库成功后才删该 source 的旧块；失败保留旧版本并记录日志。**本次测试没有替你迁移生产向量库**。评测使用结果目录内全新的独立 Chroma，无需先迁移生产数据。
+新入库成功后清理同一来源的旧块，失败则记录日志并保留已有数据。组件评测在结果目录内创建独立 Chroma。
 
 ## 指标口径
 
@@ -109,10 +114,10 @@ v2 包含 150 条意图/槽位、40 个规划、50 条 RAG；每个任务内问�
 
 不适用的指标输出 null，缺字段、未知任务或非法布尔值报错。预测异常保留 error 并计入失败，延迟照计。空检索不填假 ID。Recall 衡量检索，不评价最终答案正确性；正式报告还需人工审查答案忠实度。无 RAG 的组不检索，Recall 为 0，模型仍可在槽位任务使用自身能力。
 
-## 测试边界与简历使用
+## 测试边界
 
 检索预测额外保留 raw_retrieved_ids 供诊断，它不参与 Recall。新 manifest 用 rag_metric_protocol 标识本次口径；旧结果未保留检索分数，不能只重新统计旧 JSONL 修复阈值问题，必须重新执行评测。无答案样本的异常仍保留 error，并在拒答指标中计失败，不混入工具成功率。
 
 pytest 包含真实 Planner 固定 fixture（成功/跨天/预算/酒店/返程/餐厅/时间约束）、结构化 harness（空回复/异常/连续失败/耗尽/关闭）、RAG 增量更新、混合任务指标、SQLite 跨用户仓储隔离、ASGI 鉴权/刷新/旅行 API，以及模拟模型的四组×三轮调度测试。模拟调度通过不代表四组模型效果已验证；ASGI 测试中 agent 使用替身，不覆盖真实 LLM+MySQL+Redis+Flutter 全链路。
 
-正式写简历前，先完成真实 LoRA 适配、数据人工复核、完整三轮实验并保留结果目录。报告中写明合成/冻结语料与离线 fixture、任务分母、硬件和模型哈希；附失败案例。48 项测试通过是回归证据，不能替代规划成功率或准确率。
+历史报告记录所用的冻结样本、工具数据、指标分母和运行指纹。

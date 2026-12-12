@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import shutil
 import subprocess
 import time
 import socket
@@ -27,6 +28,25 @@ from app.agent.travel.services.rag_evidence import (
 )
 
 BASE = Path(__file__).resolve().parents[1]
+
+
+def resolve_runtime_paths(config):
+    runtime = config['runtime']
+    for key, env in (
+        ('server', 'LLAMA_SERVER'),
+        ('base_model', 'TRACORD_BASE_MODEL'),
+        ('embedding_model', 'TRACORD_EMBEDDING_MODEL'),
+    ):
+        value = os.environ.get(env) or runtime[key]
+        path = Path(value).expanduser()
+        if key == 'server' and len(path.parts) == 1:
+            path = Path(shutil.which(str(path)) or path)
+        runtime[key] = str((BASE / path).resolve())
+    for experiment in config['experiments']:
+        if path := experiment.get('lora'):
+            experiment['lora'] = str((BASE / Path(path).expanduser()).resolve())
+        else:
+            experiment['lora'] = None
 
 
 def fingerprint(path):
@@ -275,6 +295,7 @@ async def run(args):
     if args.validate_only:
         print(f'Dataset validated: {len(cases)} cases')
         return True
+    resolve_runtime_paths(config)
     problems = preflight(config, selected)
     if args.preflight:
         print(json.dumps({'experiments': selected, 'cases': len(cases), 'problems': problems}, ensure_ascii=False, indent=2))
@@ -342,7 +363,7 @@ def main():
     parser.add_argument('--preflight', action='store_true')
     parser.add_argument('--validate-only', action='store_true')
     parser.add_argument('--diagnostic-rag', action='store_true', help='Base model + RAG + harness diagnostic, not a LoRA ablation')
-    parser.add_argument('--limit', type=int, help='Smoke test: number of cases per task, not publishable')
+    parser.add_argument('--limit', type=int, help='Smoke test: number of cases per task')
     parser.add_argument('--case-id', nargs='+', help='Smoke test: run only the named cases from the frozen set')
     parser.add_argument('--repeats', type=int)
     args = parser.parse_args()
