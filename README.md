@@ -159,6 +159,8 @@ Vite 默认把 `/api` 转发到 `127.0.0.1:8000`。后端换端口时，在 `web
 
 ## 测试和评测
 
+如需用 LLaMA-Factory 微调工具调用能力，可从 `backend` 目录运行 `python scripts/gen_finetune_data.py`，导出 4 条 ShareGPT 格式的演示样例，涵盖意图路由、旅行规划、账单查询和闲聊。 [数据生成脚本](backend/scripts/gen_finetune_data.py)
+
 用同一份本地 Qwen3.5-0.8B 在生产 Supervisor 上完成三组故障对照，共 432 次执行。首次误路由时，开启 Harness 重路由后恢复率从 0/36 提升到 30/36。正确子 Agent 首次超时时，加入一次同子 Agent 重试后，恢复率从 0/36 提升到 36/36，该场景的 P95 从 30.52 秒降至 15.26 秒。子 Agent 使用固定响应，超时通过立即抛出异常注入。 [Harness 实测报告](backend/evaluation/reports/20261212-harness/RESULTS.md)
 
 后端命令在 `backend` 目录运行。固定评测集包含 150 条意图与槽位、40 道规划题和 50 条攻略问答。多日等待策略修复后，40 道冻结规划题的严格成功数从 26 增至 40，其中 10 道预期无解。`--validate-only` 离线检查数据完整性。 [规划复测](backend/evaluation/reports/20261121/RESULTS.md) · [评测脚本用法](backend/evaluation/README.md)
