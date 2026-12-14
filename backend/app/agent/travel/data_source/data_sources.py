@@ -74,7 +74,7 @@ async def _load_pois(city: str, kind: str, path: Path, cuisine: str | None = Non
     rows = await _cached_rows(key)
     if not rows:
         rows = [
-            row for row in await asyncio.to_thread(_reference_rows, path)
+            {**row, "source": "reference"} for row in await asyncio.to_thread(_reference_rows, path)
             if row.get("city") == city and (not cuisine or cuisine in (row.get("cuisine") or ""))
         ]
         if not rows:
@@ -84,6 +84,8 @@ async def _load_pois(city: str, kind: str, path: Path, cuisine: str | None = Non
                     rows = await client.search_attractions(city)
                 else:
                     rows = await client.search_restaurants(city, keyword=cuisine or f"{city}特色菜")
+                queried_at = datetime.now(CHINA_TIME).isoformat(timespec="seconds")
+                rows = [{**row, "source": "AMap", "queried_at": queried_at} for row in rows]
             finally:
                 await client.close()
         await _save_rows(rows, POI_TTL, key)
@@ -149,6 +151,7 @@ async def load_transport(from_city: str, to_city: str, travel_date: date | None 
         and _recent_rail_quote(row, now)
     ]
     verified = bool(records)
+    source_reason = None
 
     if not records:
         latest = _usable_rides(await _cached_rows(latest_key))
@@ -166,9 +169,10 @@ async def load_transport(from_city: str, to_city: str, travel_date: date | None 
 
         if in_window or (travel_date is None and not latest):
             df = await transport_client.search_trains(from_city, to_city, query_date)
+            source_reason = df.attrs.get("source_reason")
             queried_at = datetime.now(CHINA_TIME).isoformat(timespec="seconds")
             records = [
-                {**row, "service_date": query_date, "queried_at": queried_at}
+                {**row, "source": "12306", "service_date": query_date, "queried_at": queried_at}
                 for row in _usable_rides(df.to_dict("records"))
             ]
             if records:
@@ -181,6 +185,8 @@ async def load_transport(from_city: str, to_city: str, travel_date: date | None 
         {**row, "transport_status": "date_matched" if verified else "reference"}
         for row in records
     ])
+    if source_reason:
+        df.attrs["source_reason"] = source_reason
     for old_name, name in {"StartCity": "start_city", "EndCity": "end_city"}.items():
         if old_name in df:
             df[name] = df[old_name]

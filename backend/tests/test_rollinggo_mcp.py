@@ -55,3 +55,23 @@ async def test_rollinggo_discovers_hotel_tool_before_calling(monkeypatch, offers
     else:
         assert len(methods) == 3
         assert hotels[0]["is_reference"] is True
+
+
+async def test_rollinggo_timeout_returns_labeled_estimate(monkeypatch):
+    from contextlib import asynccontextmanager
+    from app.agent.travel.data_source import rollinggo_client
+
+    @asynccontextmanager
+    async def timeout(*args, **kwargs):
+        raise TimeoutError
+        yield
+
+    monkeypatch.setenv("ROLLINGGO_KEY", "test-key")
+    monkeypatch.setattr(rollinggo_client, "streamable_http_client", timeout)
+    client = RollingGoClient()
+    try:
+        hotels = await client.search_hotels("杭州")
+        assert hotels[0]["is_reference"] and hotels[0]["source_reason"] == "timeout"
+        assert hotels[0]["lat"] is None and hotels[0]["lon"] is None
+    finally:
+        await client.close()

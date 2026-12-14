@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import os
+from datetime import datetime, timezone
 
 import httpx
 from dotenv import load_dotenv
@@ -85,7 +86,7 @@ class RollingGoClient:
             return []
         if not self.api_key:
             logger.warning("[rollinggo] missing_api_key")
-            return self._fallback(city)
+            return self._fallback(city, "unconfigured")
         try:
             async with asyncio.timeout(20):
                 async with streamable_http_client(ROLLINGGO_URL, http_client=self._client) as (read, write, _):
@@ -93,7 +94,7 @@ class RollingGoClient:
                         await session.initialize()
                         if not await _find_hotel_tool(session):
                             logger.warning("[rollinggo] search_hotels_tool_unavailable")
-                            return self._fallback(city)
+                            return self._fallback(city, "unavailable")
                         result = await session.call_tool(HOTEL_TOOL, arguments={
                             "place": city,
                             "placeType": "城市",
@@ -102,20 +103,27 @@ class RollingGoClient:
                         })
                         hotels = _hotel_rows(result, city, max_price, limit)
                         if hotels:
-                            return hotels
+                            queried_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                            return [{**hotel, "source": "RollingGo", "queried_at": queried_at} for hotel in hotels]
                         logger.warning("[rollinggo] no_usable_hotels tool_error=%s", result.isError)
+                        return self._fallback(city, "unavailable" if result.isError else "empty")
+        except (TimeoutError, httpx.TimeoutException):
+            logger.warning("[rollinggo] request_timeout")
+            return self._fallback(city, "timeout")
         except Exception as error:
             logger.warning("[rollinggo] request_failed type=%s", type(error).__name__)
-        return self._fallback(city)
+        return self._fallback(city, "unavailable")
 
-    def _fallback(self, city: str) -> list[dict]:
+    def _fallback(self, city: str, reason: str) -> list[dict]:
         return [{
             "name": f"{city}快捷酒店",
             "is_reference": True,
+            "source": "reference",
+            "source_reason": reason,
             "city": city,
             "price": 200,
-            "lat": 0,
-            "lon": 0,
+            "lat": None,
+            "lon": None,
             "numbed": "双人床",
         }]
 

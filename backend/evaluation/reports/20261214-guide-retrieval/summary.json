@@ -1,0 +1,47 @@
+{
+  "dense": {
+    "samples": 174,
+    "answerable": 120,
+    "static_no_answer": 24,
+    "live": 30,
+    "doc_recall_at_5": 1.0,
+    "evidence_hits": 120,
+    "evidence_mrr_at_5": 0.9625,
+    "answer_key_matches": 114,
+    "gold_quote_matches": 114,
+    "static_abstentions": 3,
+    "live_abstentions": 30,
+    "active_retrieval_p95_ms": 7.04845,
+    "p95_ms": 162.13535000000002
+  },
+  "hybrid": {
+    "samples": 174,
+    "answerable": 120,
+    "static_no_answer": 24,
+    "live": 30,
+    "doc_recall_at_5": 1.0,
+    "evidence_hits": 120,
+    "evidence_mrr_at_5": 0.9625,
+    "answer_key_matches": 114,
+    "gold_quote_matches": 114,
+    "static_abstentions": 0,
+    "live_abstentions": 30,
+    "active_retrieval_p95_ms": 7.31735,
+    "p95_ms": 159.9757
+  },
+  "hybrid_rerank": {
+    "samples": 174,
+    "answerable": 120,
+    "static_no_answer": 24,
+    "live": 30,
+    "doc_recall_at_5": 1.0,
+    "evidence_hits": 120,
+    "evidence_mrr_at_5": 0.9,
+    "answer_key_matches": 108,
+    "gold_quote_matches": 108,
+    "static_abstentions": 0,
+    "live_abstentions": 30,
+    "active_retrieval_p95_ms": 8.72945,
+    "p95_ms": 172.11289999999997
+  }
+}

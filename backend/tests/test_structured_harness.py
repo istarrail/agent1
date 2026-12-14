@@ -77,7 +77,7 @@ async def test_supervisor_retries_the_same_child_before_reselection(name):
         (True, True, (TimeoutError(), TimeoutError()), FAIL_PREFIX + "travel_agent::child_timeout", 2),
         (True, True, (RuntimeError("timeout"),), FAIL_PREFIX + "travel_agent::child_error", 1),
         (True, False, (TimeoutError(),), FAIL_PREFIX + "travel_agent::child_error", 1),
-        (False, True, (TimeoutError(),), "child_error", 1),
+        (False, True, (TimeoutError(),), FAIL_PREFIX + "travel_agent::child_error", 1),
     ],
 )
 async def test_supervisor_child_retry_budget_and_failure_type(enabled, retry_timeouts, errors, expected, calls):

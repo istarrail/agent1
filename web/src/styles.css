@@ -1258,6 +1258,21 @@ td {
 .message-bubble p:last-child {
   margin-bottom: 0;
 }
+.guide-citations {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 8px;
+}
+.guide-citations summary {
+  cursor: pointer;
+}
+.guide-citations ul {
+  padding-inline-start: 20px;
+}
+.guide-citations blockquote {
+  margin: 2px 0 8px;
+  white-space: pre-wrap;
+}
 .user .message-bubble {
   background: var(--green);
   border-color: var(--green);

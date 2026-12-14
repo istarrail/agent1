@@ -1,0 +1,33 @@
+{
+  "dataset_sha256": "e77047203d93ba092d23ba810400159ca14254d96acb37f2502c9c0e2dca91a8",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "model_file": "qwen3.5-0.8b.gguf",
+  "server_sha256": "a812655fed77b9f98d918e7aa0b1552403b76dacbeb9fa24c17dac9ed3d08ec1",
+  "repeats": 3,
+  "case_count": 12,
+  "first_seed": 20261130,
+  "temperature": 0,
+  "gpu_layers_requested": 99,
+  "policies": {
+    "off": [
+      false,
+      false
+    ],
+    "reroute": [
+      true,
+      false
+    ],
+    "reroute_and_retry": [
+      true,
+      true
+    ]
+  },
+  "source_hashes": {
+    "evaluation/harness_ablation.py": "ea4d3a604b09223bb12f527cf0d47140c9a17588264cbab71d4de385bffaedd5",
+    "app/agent/tracord_agent.py": "720a7d2d2d6f71becaffe0c4f45da82e9e136b32b959877231f0f09a4f0580b6",
+    "app/agent/middleware.py": "562dbbdc9961c2dea425f47b9f0e9136a6ad7f79a265bf468769a657054eeccd",
+    "app/agent/prompts/intent_prompt.txt": "0669446b31fa5d004267aeb79506cdb223a291962127ef81e2cfc297fee37bb9",
+    "app/agent/observability.py": "cad87fc3ffd723186787d0157e0d8b17f5c7152daa20dbfe64898180c1bcdc3d",
+    "app/agent/router.py": "4efcc66bcf7b856022100b2ac9ad57fca3758402bb9d64eb30d7623ccc6957f3"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "all": {
+    "off": {
+      "samples": 18,
+      "verified_outcomes": 12,
+      "task_successes": 9,
+      "false_successes": 0,
+      "bill_rows": 6,
+      "draft_rows": 3,
+      "receipt_rows": 9,
+      "model_calls": 6,
+      "injected_timeouts": 6,
+      "response_losses": 6,
+      "p50_ms": 38.8,
+      "p95_ms": 2709.5
+    },
+    "on": {
+      "samples": 18,
+      "verified_outcomes": 18,
+      "task_successes": 15,
+      "false_successes": 0,
+      "bill_rows": 12,
+      "draft_rows": 3,
+      "receipt_rows": 15,
+      "model_calls": 12,
+      "injected_timeouts": 6,
+      "response_losses": 6,
+      "p50_ms": 1737.7,
+      "p95_ms": 3879.5
+    }
+  },
+  "clean": {
+    "off": {
+      "samples": 3,
+      "verified_outcomes": 3,
+      "task_successes": 3,
+      "false_successes": 0,
+      "bill_rows": 3,
+      "draft_rows": 0,
+      "receipt_rows": 3,
+      "model_calls": 3,
+      "injected_timeouts": 0,
+      "response_losses": 0,
+      "p50_ms": 2533.1,
+      "p95_ms": 2585.2
+    },
+    "on": {
+      "samples": 3,
+      "verified_outcomes": 3,
+      "task_successes": 3,
+      "false_successes": 0,
+      "bill_rows": 3,
+      "draft_rows": 0,
+      "receipt_rows": 3,
+      "model_calls": 3,
+      "injected_timeouts": 0,
+      "response_losses": 0,
+      "p50_ms": 2524.5,
+      "p95_ms": 2585.9
+    }
+  },
+  "pre_tool_timeout": {
+    "off": {
+      "samples": 6,
+      "verified_outcomes": 0,
+      "task_successes": 0,
+      "false_successes": 0,
+      "bill_rows": 0,
+      "draft_rows": 0,
+      "receipt_rows": 0,
+      "model_calls": 0,
+      "injected_timeouts": 6,
+      "response_losses": 0,
+      "p50_ms": 37.9,
+      "p95_ms": 41.3
+    },
+    "on": {
+      "samples": 6,
+      "verified_outcomes": 6,
+      "task_successes": 6,
+      "false_successes": 0,
+      "bill_rows": 6,
+      "draft_rows": 0,
+      "receipt_rows": 6,
+      "model_calls": 6,
+      "injected_timeouts": 6,
+      "response_losses": 0,
+      "p50_ms": 2048.9,
+      "p95_ms": 4096.3
+    }
+  },
+  "response_lost": {
+    "off": {
+      "samples": 6,
+      "verified_outcomes": 6,
+      "task_successes": 6,
+      "false_successes": 0,
+      "bill_rows": 3,
+      "draft_rows": 3,
+      "receipt_rows": 6,
+      "model_calls": 3,
+      "injected_timeouts": 0,
+      "response_losses": 6,
+      "p50_ms": 1308.0,
+      "p95_ms": 2942.9
+    },
+    "on": {
+      "samples": 6,
+      "verified_outcomes": 6,
+      "task_successes": 6,
+      "false_successes": 0,
+      "bill_rows": 3,
+      "draft_rows": 3,
+      "receipt_rows": 6,
+      "model_calls": 3,
+      "injected_timeouts": 0,
+      "response_losses": 6,
+      "p50_ms": 958.6,
+      "p95_ms": 2626.4
+    }
+  },
+  "missing_return": {
+    "off": {
+      "samples": 3,
+      "verified_outcomes": 3,
+      "task_successes": 0,
+      "false_successes": 0,
+      "bill_rows": 0,
+      "draft_rows": 0,
+      "receipt_rows": 0,
+      "model_calls": 0,
+      "injected_timeouts": 0,
+      "response_losses": 0,
+      "p50_ms": 13.4,
+      "p95_ms": 15.3
+    },
+    "on": {
+      "samples": 3,
+      "verified_outcomes": 3,
+      "task_successes": 0,
+      "false_successes": 0,
+      "bill_rows": 0,
+      "draft_rows": 0,
+      "receipt_rows": 0,
+      "model_calls": 0,
+      "injected_timeouts": 0,
+      "response_losses": 0,
+      "p50_ms": 13.7,
+      "p95_ms": 14.6
+    }
+  }
+}

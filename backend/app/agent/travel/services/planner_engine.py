@@ -94,8 +94,10 @@ def activity_cost(activities):
 class Planner:
 
     #初始化: 解析约束, 数据转为记录列表, 划分子预算
-    def __init__(self, cons, data, require_all_required=True):
-        self.t0 = time.time()
+    def __init__(self, cons, data, require_all_required=True, *, deadline=None, backtrack_limit=TOTAL_RETRY_CAP):
+        self.deadline = deadline if deadline is not None else time.monotonic() + TIME_LIMIT
+        self.backtrack_limit = backtrack_limit
+        self.day_limit_reached = False
         self.nodes = 0        # 搜索节点数(诊断用)
         self.bt = 0           # 全局回溯计数(诊断用)
         self.stop = False     # 超时/资源耗尽标志
@@ -148,6 +150,7 @@ class Planner:
         out = []
         for r in df.to_dict("records"):
             rec = {
+                **_source_fields(r),
                 "name": str(r.get("name", "")),
                 "price": float(r.get("price") or 0),
                 "rating": float(r.get("rating") or 0),
@@ -167,7 +170,7 @@ class Planner:
     def _load_hotels(df):
         if df is None or df.empty:
             return []
-        return [{"name": str(r.get("name", "")), "price": float(r.get("price") or 0),
+        return [{**_source_fields(r), "name": str(r.get("name", "")), "price": float(r.get("price") or 0),
                  "beds": max(1, int(r.get("numbed") or 1)),
                  "lat": r.get("lat"), "lon": r.get("lon")}
                 for r in df.to_dict("records")]
@@ -188,7 +191,7 @@ class Planner:
             if no is None or (isinstance(no, float) and math.isnan(no)):
                 no = r.get("FlightID")
             kind = "train" if r.get("transport_type") == "train" else "airplane"
-            metadata = {key: r[key] for key in ("service_date", "queried_at", "transport_status")
+            metadata = {key: r[key] for key in ("service_date", "queried_at", "transport_status", "source")
                         if isinstance(r.get(key), str)}
             out.append({**metadata, "kind": kind, "no": "" if no is None else str(no),
                         "begin": begin, "end": end,
@@ -200,12 +203,13 @@ class Planner:
 
     #对外搜索入口: 同城走单组合, 跨城遍历(去程×回程×酒店)组合择优
     def search(self):
-        self.deadline = self.t0 + TIME_LIMIT
         missing = self.required_attractions - {a["name"] for a in self.attractions}
         if missing and self.require_all_required:
             return False, self._empty("当前目的地数据未找到必去景点：" + "、".join(sorted(missing)))
         if not self.same_city and not (self.rides_out and self.rides_back):
             return False, self._empty("缺少可用的往返交通数据，暂时无法规划跨城行程。")
+        if self.days > 1 and not self.hotels:
+            return False, self._empty("暂未取得可用于规划的住宿数据。")
         if self.same_city:
             hotels = self._hotel_order() if self.days > 1 else [None]
             best, best_cost = None, -1.0
@@ -233,11 +237,11 @@ class Planner:
                 if self.days == 1 and back["end"] <= go["end"]:
                     self.bt += 1
                     continue
-                for hotel in self._hotel_order():
+                for hotel in (self._hotel_order() if self.days > 1 else [None]):
                     if self._capped():
                         break
                     plan, cost, complete = self._trip(go, back, hotel)
-                    if plan is None:
+                    if not plan or not complete:
                         continue
                     self.plans_found += 1
                     if cost > best_cost:
@@ -254,7 +258,7 @@ class Planner:
 
     #超时/回溯/方案数 三项上限检查, 触发任一即停止搜索
     def _capped(self):
-        if self.stop or time.time() > self.deadline or self.bt > TOTAL_RETRY_CAP:
+        if self.stop or time.monotonic() >= self.deadline or self.bt >= self.backtrack_limit:
             self.stop = True
             return True
         return False
@@ -328,7 +332,7 @@ class Planner:
         # 第一天初始活动与状态
         acts0, now0, place0 = [], 0, self.cons_target
         if go:
-            first = {key: go[key] for key in ("service_date", "queried_at", "transport_status") if key in go}
+            first = {key: go[key] for key in ("service_date", "queried_at", "transport_status", "source") if key in go}
             first.update({"type": go["kind"], "position": go["from"],
                      "price": go["cost"], "cost": go["cost"] * self.people,
                      "start_time": _fmt(go["begin"]), "end_time": _fmt(go["end"]),
@@ -352,7 +356,10 @@ class Planner:
 
     #排第day天(入口): 同一条路径上状态重复说明在兜圈子, 直接剪枝
     def _fill_day(self, ctx, day, now, place, acts, lunch_done, dinner_done):
-        if self._capped() or self.retry_day > DAY_RETRY_CAP:
+        if self._capped():
+            return False
+        if self.retry_day > DAY_RETRY_CAP:
+            self.day_limit_reached = True
             return False
         previous = (act for selected in ctx["out"][:day] for act in selected)
         if round(activity_cost(previous) + activity_cost(acts), 2) > self.budget:
@@ -514,7 +521,7 @@ class Planner:
             ride = self._ride_for(place, a["name"], start)
             if ride is None:
                 continue
-            spot = {"position": a["name"], "type": "attraction", "price": a["price"],
+            spot = {**_source_fields(a), "position": a["name"], "type": "attraction", "price": a["price"],
                     "cost": a["price"] * self.people, "tickets": self.people,
                     "start_time": _fmt(start), "end_time": _fmt(end), "transports": [ride]}
             pre = self._gap_filler(now, start - dur)
@@ -569,7 +576,7 @@ class Planner:
         ride = self._ride_for(place, hotel["name"], arrive)
         if ride is None:
             return False
-        acts.append({"position": hotel["name"], "type": "accommodation",
+        acts.append({**_source_fields(hotel), "position": hotel["name"], "type": "accommodation",
                      "price": hotel["price"], "cost": hotel["price"] * ctx["rooms"],
                      "room_type": hotel["beds"], "rooms": ctx["rooms"],
                      "start_time": _fmt(arrive), "end_time": "24:00", "transports": [ride]})
@@ -601,7 +608,7 @@ class Planner:
         ride = self._ride_for(place, back["from"], back["begin"])
         if ride is None:
             return False
-        act = {key: back[key] for key in ("service_date", "queried_at", "transport_status") if key in back}
+        act = {key: back[key] for key in ("service_date", "queried_at", "transport_status", "source") if key in back}
         act.update({"type": back["kind"], "position": back["from"],
                "price": back["cost"], "cost": back["cost"] * self.people,
                "start_time": _fmt(back["begin"]), "end_time": _fmt(back["end"]),
@@ -662,6 +669,13 @@ class Planner:
 # ═══════════════ 行程后处理 ═══════════════
 
 #睡眠时间过滤: 23:00-07:00 不排景点/餐厅(火车/酒店/早餐除外), 供后处理兜底
+def _source_fields(row):
+    fields = {key: row[key] for key in ("source", "source_reason", "queried_at") if isinstance(row.get(key), str)}
+    if row.get("is_reference") is True or row.get("source_status") == "reference":
+        fields["source_status"] = "reference"
+    return fields
+
+
 def sleep_ok(a):
     t = a.get("type", "")
     if t in ("train", "airplane", "accommodation", "breakfast", "intercity"):

@@ -93,7 +93,7 @@ async def _load_stations() -> dict[str, str]:
             response = await _get(STATION_JS)
         except httpx.HTTPError as error:
             logger.warning("[12306] station_lookup_failed type=%s", type(error).__name__)
-            return {}
+            raise
         match = re.search(r"station_names\s*=\s*'([^']+)'", response.text)
         if not match:
             return {}
@@ -107,7 +107,10 @@ async def _load_stations() -> dict[str, str]:
 
 
 async def search_trains(from_city: str, to_city: str, date: str) -> pd.DataFrame:
-    stations = await _load_stations()
+    try:
+        stations = await _load_stations()
+    except httpx.HTTPError as error:
+        return _failed_query(error)
     from_code = stations.get(from_city, "")
     to_code = stations.get(to_city, "")
     if not from_code:
@@ -173,5 +176,11 @@ async def search_trains(from_city: str, to_city: str, date: str) -> pd.DataFrame
         return pd.DataFrame(rows)
 
     except Exception as e:
-        logger.error(f"[12306] {from_city}→{to_city}: {e}")
-        return pd.DataFrame()
+        logger.warning("[12306] query_failed type=%s", type(e).__name__)
+        return _failed_query(e)
+
+
+def _failed_query(error):
+    frame = pd.DataFrame()
+    frame.attrs["source_reason"] = "timeout" if isinstance(error, (TimeoutError, httpx.TimeoutException)) else "unavailable"
+    return frame

@@ -1,0 +1,20 @@
+{
+  "dataset_sha256": "9bec064d04861bdad6993a978188bbbeeff74808f8f0ddd56ecdc9d29368653e",
+  "model_file": "qwen3.5-0.8b.gguf",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "server_sha256": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+  "repeats": 3,
+  "seed": 20261214,
+  "temperature": 0,
+  "gpu_layers": 0,
+  "database": "SQLite in memory",
+  "entrypoint": "POST /agent/chat via ASGI",
+  "source_hashes": {
+    "evaluation/api_ablation.py": "e3777d641e83c568ff77ecea5deab393be1d1a4a2d449d6c48b69aae2fa46cbb",
+    "evaluation/fixtures.py": "75b4343f0f649c93b65293035d1e34727a0e953b6d29a2522eac49d111e5f983",
+    "app/routers/agent.py": "1637cf6cd7c243bf1ac85f94f465f9d9baef3012d7e6f35e3acddb450f4d1897",
+    "app/agent/tracord_agent.py": "720a7d2d2d6f71becaffe0c4f45da82e9e136b32b959877231f0f09a4f0580b6",
+    "app/agent/workflows.py": "5d603ed95fb5bb962b4860809014ae315af859505fc303efeca36b920de8fd09",
+    "app/services/smart_billing.py": "e3a461a2f914527cf94fcaacbd0e0fd0241003c91aa627bc5142f2cd10e7ab34"
+  }
+}

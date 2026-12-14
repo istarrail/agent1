@@ -43,7 +43,9 @@ def test_unchanged_rag_file_is_skipped(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "listdir_with_allowed_type", lambda *_: (str(source),))
     monkeypatch.setattr(module, "get_file_md5_hex", lambda _: "same-md5")
     monkeypatch.setattr(service, "_check_md5_hex", lambda _: True)
-    service.vector_store.existing = {'ids': ['unchanged'], 'metadatas': [{'content_hash': 'same-md5', 'chunk_id': 'unchanged'}]}
+    service.vector_store.existing = {'ids': ['unchanged'], 'metadatas': [{
+        'content_hash': 'same-md5', 'chunk_id': 'unchanged', 'index_version': module.GUIDE_INDEX_VERSION,
+    }]}
     service.load_document()
     assert not service.vector_store.deleted
     assert not service.vector_store.added
@@ -60,3 +62,24 @@ def test_embedding_failure_does_not_delete_old_chunks(monkeypatch, tmp_path):
     monkeypatch.setattr(service.vector_store, 'add_documents', fail)
     service.load_document()
     assert not service.vector_store.deleted
+
+
+def test_legacy_city_guide_reindexes_with_same_document_id(monkeypatch, tmp_path):
+    from app.agent.travel.services.document_ids import document_id
+
+    source = tmp_path / "guide.txt"
+    source.write_text("杭州：\n" + "西湖白堤适合散步。\n" * 40 + "\n杭州美食\n推荐西湖醋鱼。", encoding="utf-8")
+    service = module.VectorStoreService.__new__(module.VectorStoreService)
+    service.vector_store = FakeStore()
+    version = module.get_file_md5_hex(str(source))
+    service.vector_store.existing = {'ids': ['legacy'], 'metadatas': [
+        {'content_hash': version, 'chunk_id': 'legacy'},
+    ]}
+    monkeypatch.setattr(module, "listdir_with_allowed_type", lambda *_: (str(source),))
+    monkeypatch.setattr(service, "_save_md5_hex", lambda _: None)
+    service.load_document()
+    chunks = service.vector_store.added
+    assert len(chunks) >= 3 and all(len(d.page_content) <= 200 for d in chunks)
+    assert {d.metadata["doc_id"] for d in chunks} == {document_id(source, "杭州")}
+    assert chunks[-1].metadata["title"] == "杭州美食"
+    assert service.vector_store.deleted == [{'ids': ['legacy']}]

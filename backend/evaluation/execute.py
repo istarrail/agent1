@@ -24,7 +24,8 @@ import yaml
 from evaluation.metrics import summarize, has_time_conflict
 from evaluation.run import read_jsonl
 from app.agent.travel.services.rag_evidence import (
-    NO_EVIDENCE, evidence_prompt, filter_hits, live_data_notice, parse_evidence_answer,
+    EVIDENCE_RESPONSE_FORMAT, NO_EVIDENCE, evidence_lines, evidence_prompt, filter_hits,
+    live_data_notice, parse_evidence_answer,
 )
 
 BASE = Path(__file__).resolve().parents[1]
@@ -131,7 +132,8 @@ class Components:
         from langchain_openai import ChatOpenAI, OpenAIEmbeddings
         from langchain_chroma import Chroma
         from langchain_core.documents import Document
-        from app.agent.travel.services.document_ids import identify_documents
+        from app.agent.travel.services.document_ids import split_guide_documents
+        from app.agent.utils.file_handler import txt_loader_by_city
         self.experiment, self.seed = experiment, seed
         self.model = ChatOpenAI(model='qwen', base_url=model_url + '/v1', api_key='local', temperature=temperature,
                                 max_tokens=max_output_tokens, max_retries=0, timeout=45, http_async_client=httpx.AsyncClient(trust_env=False),
@@ -140,8 +142,7 @@ class Components:
         self.slot_examples = []
         if experiment['rag']:
             source = BASE / 'app/agent/data/china_city_guide.txt'
-            docs = [Document(page_content=part.strip()) for part in source.read_text(encoding='utf-8').split('###') if part.strip()]
-            identify_documents(docs, source)
+            docs = split_guide_documents(txt_loader_by_city(str(source)), source)
             embeddings = OpenAIEmbeddings(model='m3e', base_url=embedding_url + '/v1', api_key='local', check_embedding_ctx_length=False, max_retries=0,
                                           http_client=httpx.Client(trust_env=False), timeout=30)
             self.store = Chroma(collection_name='eval-guide', embedding_function=embeddings, persist_directory=str(output / 'chroma'))
@@ -210,16 +211,23 @@ class Components:
         state['retrieval_latency_ms'] = (time.perf_counter() - begin) * 1000
         state['raw_retrieved_ids'] = [d.metadata['doc_id'] for d, _ in hits]
         context_hits = filter_hits(hits)
-        state['retrieved_ids'] = [d.metadata['doc_id'] for d, _ in context_hits]
+        lines = evidence_lines(context_hits)
+        state['retrieved_ids'] = list(dict.fromkeys(d.metadata['doc_id'] for d, _ in lines))
         answer = None
-        if context_hits:
+        citations = []
+        if lines:
             begin = time.perf_counter()
-            reply = await self.model.ainvoke(evidence_prompt(query, context_hits))
+            reply = await self.model.ainvoke(evidence_prompt(query, lines), response_format=EVIDENCE_RESPONSE_FORMAT, max_tokens=48)
             state['answer_latency_ms'] = (time.perf_counter() - begin) * 1000
-            answer = parse_evidence_answer(reply.content)
+            if parsed := parse_evidence_answer(reply.content, lines):
+                answer, citations = parsed
         response = answer or notice or NO_EVIDENCE
-        state.update(abstained=answer is None, answer=response,
-                     tool_success=bool(context_hits) if case['relevant_ids'] else None)
+        expected = case.get('answer')
+        state.update(abstained=answer is None, answer=response, citations=citations,
+                     answer_key_match=bool(answer and expected in answer) if expected and case['relevant_ids'] else None,
+                     gold_quote_match=any(c['doc_id'] in case['relevant_ids'] and expected in c['quote']
+                                          for c in citations) if expected and case['relevant_ids'] else None,
+                     tool_success=bool(lines) if case['relevant_ids'] else None)
         return response
 
     async def execute(self, case):
@@ -233,6 +241,8 @@ class Components:
             state.update(planning_success=False, budget_overrun=False, time_conflict=False)
         else:
             state.update(relevant_ids=case['relevant_ids'], retrieved_ids=[], abstained=False)
+            if case['relevant_ids'] and case.get('answer'):
+                state.update(answer_key_match=False, gold_quote_match=False)
         start = time.perf_counter()
         self.slot_outputs = []
         self.model.seed = self.seed
@@ -321,7 +331,7 @@ async def run(args):
     manifest['case_ids'] = [case['id'] for case in cases]
     manifest['diagnostic_rag'] = args.diagnostic_rag
     manifest['executed_experiments'] = selected
-    manifest['rag_metric_protocol'] = 'shared-evidence-and-abstention-v2'
+    manifest['rag_metric_protocol'] = 'bounded-chunks-and-verified-quotes-v3'
     manifest['source_hashes'] = {name: fingerprint(BASE / name) for name in ('evaluation/execute.py', 'evaluation/metrics.py', 'evaluation/fixtures.py', 'app/agent/tracord_agent.py', 'app/agent/travel/services/slot_filler.py', 'app/agent/travel/services/planner_engine.py', 'app/agent/travel/services/document_ids.py', 'app/agent/travel/services/rag_evidence.py')}
     (output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     summaries = {}

@@ -112,7 +112,7 @@ v2 包含 150 条意图/槽位、40 个规划、50 条 RAG；每个任务内问�
 | rag_recall_at_5 | 仅 40 条有答案 RAG；原始 Top-5 先按 score <= 0.68 过滤，retrieved_ids 和回答上下文取自同一批文档；按返回顺序去重 doc_id 后计算相关文档召回，逐查询平均 |
 | rag_no_answer_accuracy | 仅 10 条无答案 RAG；是否显式拒答 |
 
-不适用的指标输出 null，缺字段、未知任务或非法布尔值报错。预测异常保留 error 并计入失败，延迟照计。空检索不填假 ID。Recall 衡量检索，不评价最终答案正确性；正式报告还需人工审查答案忠实度。无 RAG 的组不检索，Recall 为 0，模型仍可在槽位任务使用自身能力。
+不适用的指标输出 null，缺字段、未知任务或非法布尔值报错。预测异常保留 error 并计入失败，延迟照计。Recall@5 只统计阈值过滤和上下文裁剪后实际提供给模型的文档 ID。对于带参考答案的样本，另报答案关键词命中率，以及在金标文档的核验引用里命中该关键词的比例。两项指标都以这些有答案的样本为分母，拒答计未命中。关键词匹配无法判断整份回答的事实正确性，引用是否支持回答的各项陈述仍需人工核对。
 
 ## 测试边界
 
@@ -121,3 +121,25 @@ v2 包含 150 条意图/槽位、40 个规划、50 条 RAG；每个任务内问�
 pytest 包含真实 Planner 固定 fixture（成功/跨天/预算/酒店/返程/餐厅/时间约束）、结构化 harness（空回复/异常/连续失败/耗尽/关闭）、RAG 增量更新、混合任务指标、SQLite 跨用户仓储隔离、ASGI 鉴权/刷新/旅行 API，以及模拟模型的四组×三轮调度测试。模拟调度通过不代表四组模型效果已验证；ASGI 测试中 agent 使用替身，不覆盖真实 LLM+MySQL+Redis+Flutter 全链路。
 
 历史报告记录所用的冻结样本、工具数据、指标分母和运行指纹。
+
+## 正式接口 Harness 对照
+
+从 `backend` 运行下面的命令。需安装 `.[test]` 依赖，并配置本地开发用的 `.env`。将模型和服务程序路径替换为本机路径，输出目录应为新目录。
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.api_ablation --server "路径\llama-server.exe" --model "路径\qwen3.5-0.8b.gguf" --output evaluation/results/api-harness --repeats 3
+```
+
+脚本使用真实本地模型、FastAPI 鉴权路由、生产工具和内存 SQLite。规划使用固定交通及地点数据。每个用例按种子配对运行 Harness 开关两组，交替执行顺序。输出包含冻结数据和模型指纹、逐条选路、故障是否触发、数据库写入行数和各组统计。 [2026-12-14 实测](reports/20261214-api-harness/RESULTS.md)
+
+记账路由与回执校验更新后，使用同一模型、用例和种子复测了两组。组件脚本 `harness_ablation.py` 仍通过显式指定入口来测 Supervisor，接口脚本则使用当前生产路由。 [记账复测](reports/20261214-api-billing/RESULTS.md)
+
+## 攻略检索对照
+
+在 `backend` 运行以下命令，将三个路径换成本机文件。评测使用独立内存 Chroma，三种策略共用同一索引和回答流程。
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.guide_retrieval_ablation --server "路径\llama-server.exe" --model "路径\qwen3.5-0.8b.gguf" --embedding "路径\m3e-small.gguf" --output evaluation/results/guide-retrieval
+```
+
+运行时用 `TRACORD_GUIDE_RETRIEVAL` 选择 `dense`（默认）、`hybrid` 或 `hybrid_rerank`，修改后重启后端。BM25 从 Chroma 当前的攻略片段加载到进程内，重新导入攻略后重启后端以刷新 BM25 索引。 [实测报告](reports/20261214-guide-retrieval/RESULTS.md)

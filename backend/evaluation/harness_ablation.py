@@ -17,7 +17,7 @@ from pydantic import PrivateAttr
 from app.agent.contracts import AgentStatus, stream_results
 from app.agent.observability import recovery_sink
 from app.agent.results import failure
-from app.agent.router import Intent, IntentRouter
+from app.agent.router import Intent, RouteDecision
 from app.agent.tracord_agent import TracordAgent
 from evaluation.execute import BASE, ModelServer, fingerprint
 from evaluation.metrics import percentile
@@ -90,6 +90,8 @@ async def measure(case, scenario, policy, model, seed):
         None, None, None, 1, model=model, harness=enabled, children=children,
         retry_child_timeouts=retry_child_timeouts,
     )
+    # This component benchmark exercises Supervisor even if production now routes a case directly.
+    agent.intent_router.classify = lambda *_: RouteDecision(Intent.SUPERVISOR, 0.45, "evaluation")
     outcomes = {}
     recovery = []
     token = stream_results.set(outcomes)
@@ -106,8 +108,10 @@ async def measure(case, scenario, policy, model, seed):
         "policy": policy, "harness": enabled, "forced_first_child": forced, "calls": calls,
         "supervisor_reselections": recovery.count("supervisor_reselection"),
         "child_timeout_retries": recovery.count("child_timeout_retry"),
+        "invalid_route_retries": recovery.count("invalid_route_retry"),
         "raw_model_choices": model._choices.copy(), "executed_model_choices": model._served_choices.copy(),
         "status": outcome.status.value if outcome else None,
+        "result_code": outcome.code if outcome else None,
         "success": response == expected,
         "controlled_failure": bool(outcome and outcome.status in (AgentStatus.TOOL_ERROR, AgentStatus.MODEL_ERROR)),
         "latency_ms": round((time.perf_counter() - started) * 1000, 3),
@@ -133,6 +137,9 @@ def summarize(rows):
                 "supervisor_reselections": sum(row["supervisor_reselections"] for row in group),
                 "requests_with_timeout_retry": sum(row["child_timeout_retries"] > 0 for row in group),
                 "child_timeout_retries": sum(row["child_timeout_retries"] for row in group),
+                "invalid_route_retries": sum(row["invalid_route_retries"] for row in group),
+                "terminal_invalid_routes": sum(row["result_code"] == "invalid_route" for row in group),
+                "requests_without_child_calls": sum(not row["calls"] for row in group),
                 "duplicate_failures": duplicate_failures,
                 "p50_ms": round(percentile(latencies, .5), 1),
                 "p95_ms": round(percentile(latencies, .95), 1),
@@ -143,8 +150,6 @@ def summarize(rows):
 
 async def run(args):
     cases = read_jsonl(DATASET)
-    if any(IntentRouter().classify(case["query"]).intent is not Intent.SUPERVISOR for case in cases):
-        raise ValueError("Every case must reach the production Supervisor path")
     if args.limit:
         cases = cases[:args.limit]
     with socket.socket() as probe:
@@ -159,6 +164,7 @@ async def run(args):
         "model_file": args.model.name, "server_sha256": fingerprint(args.server),
         "repeats": args.repeats, "case_count": len(cases), "first_seed": args.seed,
         "temperature": 0, "gpu_layers_requested": args.gpu_layers,
+        "route_entrypoint": "force_supervisor",
         "policies": POLICIES,
         "source_hashes": {path: fingerprint(BASE / path) for path in (
             "evaluation/harness_ablation.py", "app/agent/tracord_agent.py", "app/agent/middleware.py",

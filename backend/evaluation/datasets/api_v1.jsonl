@@ -1,0 +1,6 @@
+{"id":"bill-meal","scenario":"clean","query":"昨晚在杭州吃饭花了86元，帮我登记到这次旅行里。","adcode":"330100","amount":"86.00","category":2}
+{"id":"bill-transit-timeout","scenario":"pre_tool_timeout","query":"今天在北京坐地铁用了12块，算到交通开销里。","adcode":"110000","amount":"12.00","category":1}
+{"id":"bill-meal-timeout","scenario":"pre_tool_timeout","query":"昨晚在杭州吃饭花了86元，帮我登记到这次旅行里。","adcode":"330100","amount":"86.00","category":2}
+{"id":"bill-response-lost","scenario":"response_lost","query":"昨晚在杭州吃饭花了86元，帮我登记到这次旅行里。","adcode":"330100","amount":"86.00","category":2}
+{"id":"plan-response-lost","scenario":"response_lost","query":"出发地：北京\n目的地：杭州\n天数：2\n人数：2\n总预算：2000","budget":2000}
+{"id":"plan-missing-return","scenario":"missing_return","query":"出发地：北京\n目的地：杭州\n天数：2\n人数：2\n总预算：2000","budget":2000}

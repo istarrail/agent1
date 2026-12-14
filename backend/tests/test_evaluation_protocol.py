@@ -74,7 +74,9 @@ async def test_rag_recall_uses_only_context_and_no_answer_excludes_tools(relevan
     from evaluation.metrics import summarize
 
     prompts = []
-    hits = [(Document(page_content=text, metadata={'doc_id': identity}), score)
+    hits = [(Document(page_content=text, metadata={
+        'doc_id': identity, 'chunk_id': identity + '-chunk', 'source': 'guide.txt',
+    }), score)
             for identity, text, score in [('accepted', 'allowed context', .2),
                                           ('gold', 'filtered gold context', .680001),
                                           ('boundary', 'boundary context', .68)]]
@@ -83,9 +85,9 @@ async def test_rag_recall_uses_only_context_and_no_answer_excludes_tools(relevan
             assert k == 5
             return hits
     class Model:
-        async def ainvoke(self, prompt):
+        async def ainvoke(self, prompt, **_):
             prompts.append(prompt)
-            return SimpleNamespace(content=json.dumps({'answerable': not abstained, 'answer': 'answer'}))
+            return SimpleNamespace(content=json.dumps({'line': 0 if abstained else 1}))
     adapter = Components.__new__(Components)
     adapter.store, adapter.model = Store(), Model()
     state = dict(task='rag', relevant_ids=relevant_ids, latency_ms=1, retried=False)

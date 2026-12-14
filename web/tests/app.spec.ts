@@ -337,7 +337,7 @@ test("planning draft prefills saved data, keeps history and sends only after edi
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByRole("heading", { name: "1 天的旅行提案" })).toBeVisible();
   expect(calls.filter((c) => c.path === "/agent/chat").map((c) => c.body)).toEqual([
-    { query: expected + "\n出发地：上海；天数：3；人数：2。", mode: "travel_plan", remember_plan: true },
+    { query: expected + "\n出发地：上海；天数：3；人数：2。", mode: "travel_plan", request_id: expect.any(String), remember_plan: true },
   ]);
   expect(errors).toEqual([]);
 });
@@ -377,6 +377,10 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
         queried_at: "2026-11-25T15:00:00+08:00",
       },
       {
+        type: "accommodation", position: "杭州参考住宿", start_time: "16:00", cost: 200,
+        source_status: "reference", source_reason: "timeout",
+      },
+      {
         type: "train", position: "杭州东", start: "杭州", end: "上海", vehicle: "G102",
         start_time: "19:00", cost: 50, transport_status: "reference", service_date: "2026-11-26",
       },
@@ -391,7 +395,7 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
       contentType: "text/event-stream",
       body: event("start") + event("stage", { stage: "search" }) + event("result", {
         result: { status: "partial", message: "", data: { ...dated, draft: draftRef } },
-      }) + (submissions.length === 1 ? event("done") : ""),
+      }) + (submissions.length === 2 ? "" : event("done")),
     });
   });
   await page.goto("/plans?city=330100");
@@ -405,6 +409,7 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
   await expect(page.getByText("未安排必去景点：灵隐寺")).toBeVisible();
   await expect(page.getByText(/2026-12-01 班次 · 查询时票价.*北京时间/)).toBeVisible();
   await expect(page.getByText("参考班次与估价（参考日期 2026-11-26）")).toBeVisible();
+  await expect(page.getByText("住宿参考估价，房源待确认 · 查询超时")).toBeVisible();
 
   await page.reload();
   await page.getByRole("button", { name: "修改预算" }).click();
@@ -413,9 +418,13 @@ test("dated draft shows SSE status, railway provenance and budget revision", asy
   await expect(input).toHaveValue("总预算：650");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByText("执行中断，未收到完整响应。")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "重试上次发送" }).click();
+  await expect(page.getByRole("button", { name: "重试上次发送" })).toHaveCount(0);
   expect(submissions).toEqual([
-    { query: draft, mode: "travel_plan", remember_plan: true },
+    { query: draft, mode: "travel_plan", request_id: expect.any(String), remember_plan: true },
     { query: "总预算：650", request_id: expect.any(String), remember_plan: true, ...draftRef },
+    submissions[1],
   ]);
   expect(errors).toEqual([]);
 });
@@ -462,6 +471,34 @@ test("AI itinerary renders, persists by user, clears without touching records", 
     page.getByRole("heading", { name: "下一站，想去哪里？" }),
   ).toBeVisible();
   expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+  expect(errors).toEqual([]);
+});
+
+test("guide citations can be opened and survive a reload", async ({ page }) => {
+  const { errors } = await setup(page);
+  await page.route("**/api/agent/chat", (route) => route.fulfill({
+    contentType: "text/event-stream; charset=utf-8",
+    body: `event: result\ndata: ${JSON.stringify({
+      version: 1, result: {
+        status: "success", message: "故宫是明清皇家宫殿。", data: null,
+        citations: [{ doc_id: "doc-beijing", chunk_id: "chunk-palace", source: "china_city_guide.txt",
+          title: "北京", quote: "故宫博物院：明清皇家宫殿建筑群。" }],
+      },
+    })}\n\nevent: done\ndata: {"version":1}\n\n`,
+  }));
+  await page.goto("/assistant");
+  await page.getByLabel("发送给旅行助手的消息").fill("故宫有什么特点？");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByText("故宫是明清皇家宫殿。")).toBeVisible();
+  const references = page.getByText("资料引用（1）", { exact: true });
+  const quote = page.getByText("故宫博物院：明清皇家宫殿建筑群。", { exact: true });
+  await expect(quote).toBeHidden();
+  await references.click();
+  await expect(quote).toBeVisible();
+  await expect(page.getByText("北京 · china_city_guide.txt", { exact: true })).toBeVisible();
+  await page.reload();
+  await references.click();
+  await expect(quote).toBeVisible();
   expect(errors).toEqual([]);
 });
 

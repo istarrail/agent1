@@ -14,12 +14,18 @@ from langgraph.graph import END, START, StateGraph
 from app.agent.observability import report_progress, stage
 from app.agent.travel.data_source.data_sources import CHINA_TIME
 from app.agent.utils.logger_handler import logger
+from app.agent.travel.services import planner_engine
 from app.agent.travel.services.planner_engine import Planner, activity_cost, sleep_ok
+
+REQUEST_LIMIT = 120.0
+DATA_LIMIT = 25.0
+SOURCE_LABELS = {"attractions": "景点", "restaurants": "餐饮", "accommodations": "住宿",
+                 "outbound": "去程铁路", "return": "返程铁路"}
 
 # ═══════════════ 数据加载 ═══════════════
 
 #加载规划所需数据(景点/餐厅/酒店/城际交通), 供规划引擎使用
-async def load_data(cons):
+async def load_data(cons, timeout=DATA_LIMIT):
     from app.agent.travel.data_source.data_sources import (
         load_attractions, load_restaurants, load_hotels, load_transport
     )
@@ -31,12 +37,28 @@ async def load_data(cons):
                 "accommodations": pd.DataFrame(), "intercity_transport": pd.DataFrame()}
 
     sources = {"attractions": load_attractions(city), "restaurants": load_restaurants(city)}
-    if cons["days"] > 1 or start_city != city:
+    if cons["days"] > 1:
         sources["accommodations"] = load_hotels(city, max_price=cons["budget"])
     if start_city != city:
         sources["outbound"] = load_transport(start_city, city, cons.get("departure_date"))
         sources["return"] = load_transport(city, start_city, cons.get("return_date"))
-    data = dict(zip(sources, await asyncio.gather(*sources.values()), strict=True))
+    async def fetch(source, query):
+        try:
+            async with asyncio.timeout(timeout):
+                frame = await query
+            return source, frame, frame.attrs.get("source_reason") or ("empty" if frame.empty else None)
+        except TimeoutError:
+            return source, pd.DataFrame(), "timeout"
+        except Exception as error:
+            logger.warning("[planning_data] source=%s type=%s", source, type(error).__name__)
+            return source, pd.DataFrame(), "unavailable"
+
+    data, issues = {}, {}
+    for source, frame, reason in await asyncio.gather(*(fetch(key, query) for key, query in sources.items())):
+        data[source] = frame
+        if reason:
+            issues[source] = reason
+    data["source_issues"] = issues
     data.setdefault("accommodations", pd.DataFrame())
     data["intercity_transport"] = pd.concat(
         [data.pop("outbound", pd.DataFrame()), data.pop("return", pd.DataFrame())],
@@ -70,11 +92,13 @@ def plan_to_frontend(plan):
                     for ride in act.get("transports", [])
                 ],
             }
+            for field in ("source", "source_reason", "source_status", "queried_at"):
+                if act.get(field):
+                    activity[field] = act[field]
             if activity["type"] in ("train", "airplane", "intercity"):
                 activity["transport_status"] = act.get("transport_status", "reference")
-                for field in ("service_date", "queried_at"):
-                    if act.get(field):
-                        activity[field] = act[field]
+                if act.get("service_date"):
+                    activity["service_date"] = act["service_date"]
             acts.append(activity)
         entry = {"day": day.get("day", 0), "activities": acts}
         if plan.get("departure_date"):
@@ -88,6 +112,7 @@ def plan_to_frontend(plan):
         "total_cost": round(total_cost, 2),
         "warning": plan.get("warning"),       # 如"预算不足"，可为 None
         "unmet_attractions": plan.get("unmet_attractions", []),
+        "source_issues": plan.get("source_issues", []),
         "itinerary": days,
     }
 
@@ -98,6 +123,7 @@ class PlanningState(TypedDict, total=False):
     cons: dict
     data: dict
     plan: dict
+    deadline: float
 
 
 async def extract_constraints(state: PlanningState):
@@ -148,26 +174,52 @@ def validate_constraints(state: PlanningState):
 async def fetch_planning_data(state: PlanningState):
     report_progress("data")
     with stage("planning_data"):
-        return {"data": await load_data(state["cons"])}
+        remaining = state.get("deadline", time.monotonic() + REQUEST_LIMIT) - time.monotonic()
+        async with asyncio.timeout(max(0, remaining)):
+            return {"data": await load_data(state["cons"])}
 
 
 async def search_itinerary(state: PlanningState):
     report_progress("search")
     cons, data = state["cons"], state["data"]
     started = time.perf_counter()
+    deadline = min(state.get("deadline", float("inf")), time.monotonic() + planner_engine.TIME_LIMIT)
+    source_issues = [
+        {"source": SOURCE_LABELS[source], "reason": reason}
+        for source, reason in data.get("source_issues", {}).items()
+    ]
 
     def search():
-        planner = Planner(cons, data)
+        planner = Planner(cons, data, deadline=deadline, backtrack_limit=planner_engine.TOTAL_RETRY_CAP)
+        missing = []
+        if not planner.same_city:
+            if not planner.rides_out:
+                missing.append("outbound")
+            if not planner.rides_back:
+                missing.append("return")
+        if planner.days > 1 and not planner.hotels:
+            missing.append("accommodations")
+        if missing:
+            reported = {issue["source"] for issue in source_issues}
+            source_issues.extend({"source": SOURCE_LABELS[key], "reason": "empty"}
+                                 for key in missing if SOURCE_LABELS[key] not in reported)
+            return False, {"failure_code": "planning_data_unavailable"}, 0, 0, None
+
         ok, result = planner.search()
-        if ok or not cons.get("required_attractions"):
+        if not ok and (planner.stop or planner.day_limit_reached):
+            result["failure_code"] = "planning_search_limit"
+        if ok or planner.stop or not cons.get("required_attractions"):
             return ok, result, planner.nodes, planner.bt, None
 
         available = {str(row.get("name", "")) for row in data["attractions"].to_dict("records")}
         known_required = [name for name in cons["required_attractions"] if name in available]
         relaxed_cons = {**cons, "required_attractions": known_required}
-        fallback = Planner(relaxed_cons, data, require_all_required=False)
+        fallback = Planner(relaxed_cons, data, require_all_required=False, deadline=deadline,
+                           backtrack_limit=planner_engine.TOTAL_RETRY_CAP - planner.bt)
         fallback_ok, fallback_result = fallback.search()
         if not fallback_ok:
+            if fallback.stop or fallback.day_limit_reached:
+                result["failure_code"] = "planning_search_limit"
             return False, result, planner.nodes + fallback.nodes, planner.bt + fallback.bt, None
 
         visited = {activity["position"] for day in fallback_result
@@ -196,13 +248,16 @@ async def search_itinerary(state: PlanningState):
     if partial_warning:
         plan["warning"] = partial_warning
     plan["search_stats"] = {"nodes": nodes, "backtracks": backtracks}
+    plan["source_issues"] = source_issues
     if not ok:
-        plan.setdefault("warning", "无法规划")
-        if cons.get("departure_date") and "往返交通数据" in plan["warning"]:
-            plan["warning"] = (
-                f"暂未取得 {cons['departure_date']} 去程和 {cons['return_date']} 返程所需的完整铁路数据。"
-                "可检查预售日期，或稍后重新查询班次和票价。"
-            )
+        if not plan.get("failure_code") and source_issues:
+            plan["failure_code"] = "planning_data_unavailable"
+        if plan.get("failure_code") == "planning_data_unavailable":
+            plan["warning"] = "暂未取得规划所需的数据，请稍后重试。"
+            if cons.get("departure_date") and any("铁路" in issue["source"] for issue in source_issues):
+                plan["warning"] += f"请核对 {cons['departure_date']} 去程和 {cons['return_date']} 返程的预售日期。"
+        elif plan.get("failure_code") == "planning_search_limit":
+            plan["warning"] = "规划搜索达到时间或回溯上限。可以缩短天数或减少必去景点后再试。"
         return {"plan": plan}
 
     # 引擎已保证时间有序不重叠, 这里只兜底过滤深夜活动
@@ -213,7 +268,8 @@ async def search_itinerary(state: PlanningState):
     activities = [act for day in plan.get("itinerary", []) for act in day.get("activities", [])]
     visited = {act["position"] for act in activities if act["type"] == "attraction"}
     if activity_cost(activities) > cons["budget"]:
-        return {"plan": {"itinerary": [], "warning": "没有找到同时满足总预算和必去景点要求的行程。"}}
+        return {"plan": {"itinerary": [], "warning": "没有找到同时满足总预算和必去景点要求的行程。",
+                         "source_issues": source_issues}}
     missing_required = set(cons.get("required_attractions", ())) - visited
     plan["unmet_attractions"] = sorted(missing_required)
     if missing_required and not plan.get("warning"):

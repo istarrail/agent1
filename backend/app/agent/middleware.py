@@ -19,8 +19,19 @@ request_id = ContextVar("agent_request_id", default="-")
 #而不是发起工具调用, tool_choice=required 强制模型每次必选一个子助手。temp配0.1。
 @wrap_model_call
 async def force_tool_choice(request, handler):
-    request.tool_choice = "required"
-    return await handler(request)
+    response = await handler(request.override(tool_choice="required"))
+    if request.messages and isinstance(request.messages[-1], ToolMessage):
+        return response
+    allowed = {tool.name for tool in request.tools}
+    messages = response.result
+    if len(messages) == 1 and isinstance(messages[0], AIMessage):
+        message = messages[0]
+        if len(message.tool_calls) == 1 and not message.invalid_tool_calls:
+            call = message.tool_calls[0]
+            if call["name"] in allowed and call.get("id") and call["args"] == {}:
+                return response
+    # Reject the whole dispatch before LangGraph can execute any tool in it.
+    return ModelResponse(result=[AIMessage(content="")])
 
 
 # ===== harness: 子agent结果验收 =====

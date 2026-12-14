@@ -3,6 +3,7 @@ from time import perf_counter
 from httpx import TimeoutException
 from langchain.agents import create_agent
 from langchain_core.callbacks import AsyncCallbackHandler
+from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 from openai import APITimeoutError
@@ -25,6 +26,7 @@ from app.agent.observability import report_progress, report_recovery, stage
 # 递归上限：超过就判定死循环，强制停止
 RECURSION_LIMIT = 8
 CHILD_TIMEOUTS = (TimeoutError, TimeoutException, APITimeoutError, RequestsTimeout)
+SUPERVISOR_AGENTS = frozenset({"travel_agent", "operation_agent", "chat_agent"})
 
 
 class OperationToolGuard(AsyncCallbackHandler):
@@ -40,7 +42,7 @@ class OperationToolGuard(AsyncCallbackHandler):
 async def invoke_child(agent, query, name, *, retry_timeout) -> tuple[dict | None, str | AgentResult]:
     config = {"recursion_limit": RECURSION_LIMIT}
     guard = None
-    if retry_timeout and name == "operation_agent":
+    if name == "operation_agent":
         guard = OperationToolGuard()
         config["callbacks"] = [guard]
 
@@ -121,11 +123,8 @@ def build_supervisor_tools(travel_agent, operation_agent, chat_agent, exclude=No
 
     def _wrap_result(ok: bool, agent_name: str, text: str) -> str:
         """把子agent结果包成 harness 标记: 成功直出 / 失败带原因折返"""
-        if not use_harness:
-            payload = unpack(text)
-            return payload['message'] if payload else text
         if ok:
-            return ANSWER_PREFIX + text
+            return ANSWER_PREFIX + text if use_harness else text
         return f"{FAIL_PREFIX}{agent_name}::{text[:100]}"
 
     @tool(description="处理旅行规划、行程推荐、攻略", return_direct=not use_harness)
@@ -213,7 +212,9 @@ class TracordAgent:
             return
 
         failed = set()
-        for attempt in range(3 if getattr(self, 'harness', True) else 1):
+        harness = getattr(self, "harness", True)
+        invalid_retries = 0
+        for attempt in range(3 if harness else 1):
             if attempt:
                 report_recovery("supervisor_reselection")
             started = perf_counter()
@@ -233,21 +234,51 @@ class TracordAgent:
                 return
             logger.info("[agent] attempt=%s supervisor_and_child_ms=%.1f",
                         attempt + 1, (perf_counter() - started) * 1000)
-            msgs = result.get("messages", [])
-            answer = msgs[-1].content if msgs and msgs[-1].content else ""
-            if not answer:
-                # 模型吐了空回复: 没有失败标记可拆, 直接重试, 3轮耗尽走兜底话术
-                logger.warning(f"[execute_stream] 第{attempt + 1}轮空回复, 重试")
-                continue
-            if not answer.startswith(FAIL_PREFIX):
+            messages = result.get("messages", [])
+            calls = [
+                call for message in messages if isinstance(message, AIMessage)
+                for call in message.tool_calls
+            ]
+            receipts = [message for message in messages if isinstance(message, ToolMessage)]
+            if len(calls) != 1 or len(receipts) != 1 or not self._valid_route_receipt(calls[0], receipts[0], failed):
+                if harness and not calls and not receipts and invalid_retries == 0 and attempt < 2:
+                    invalid_retries += 1
+                    report_recovery("invalid_route_retry")
+                    continue
+                yield legacy_message(AgentResult(
+                    AgentStatus.MODEL_ERROR, "暂时无法确认助手已执行请求，请重新描述你的需求。",
+                    code="invalid_route", retryable=not calls and not receipts,
+                ))
+                return
+
+            answer = receipts[0].content
+            name = calls[0]["name"].removesuffix("_tool")
+            if not harness and not answer.startswith(f"{FAIL_PREFIX}{name}::") and answer.strip():
                 yield answer
                 return
-            _, name, _ = answer.split("::", 2)
+            if answer.startswith(ANSWER_PREFIX):
+                yield answer[len(ANSWER_PREFIX):]
+                return
+            if not answer.startswith(f"{FAIL_PREFIX}{name}::"):
+                yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, code="invalid_tool_result"))
+                return
+            if not harness:
+                break
             failed.add(name)
             logger.warning(f"[execute_stream] 第{attempt + 1}轮 {name} 失败, 摘掉后重开")
             if {"travel_agent", "operation_agent"} <= failed:
                 break
-        yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, retryable=True))
+        yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, GIVE_UP_MSG, retryable=harness))
+
+    @staticmethod
+    def _valid_route_receipt(call, receipt: ToolMessage, excluded: set[str]) -> bool:
+        name = call["name"].removesuffix("_tool")
+        return (
+            name in SUPERVISOR_AGENTS and name not in excluded and call["name"] == f"{name}_tool"
+            and bool(call.get("id")) and call["id"] == receipt.tool_call_id
+            and receipt.name == call["name"] and receipt.status == "success"
+            and isinstance(receipt.content, str)
+        )
 
     async def _run_direct(self, agent, query: str, name: str) -> tuple[bool, str]:
         """Run a high-confidence route without an unnecessary supervisor turn."""

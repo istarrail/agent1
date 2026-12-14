@@ -137,7 +137,7 @@ Set-Location backend
 llama-server -m ".\models\m3e-small.gguf" --host 127.0.0.1 --port 8081 --alias m3e --embedding --pooling mean --parallel 1 -b 512 -ub 512
 ```
 
-回到 `backend` 终端，导入槽位示例和攻略文档，再启动 API。以后可以在 `backend/app/agent/data/` 追加按城市组织的 TXT 攻略或 PDF、CSV 文件，再运行攻略导入命令。
+回到 `backend` 终端，导入槽位示例和攻略文档，再启动 API。已有攻略索引也可以用同一条命令更新，导入器会按小节重建旧索引并保留城市文档 ID。Web 助手的「资料引用」可以展开查看回答用到的攻略原文。以后可以在 `backend/app/agent/data/` 追加按城市组织的 TXT 攻略或 PDF、CSV 文件，再运行攻略导入命令。
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/_load_slots.py

@@ -50,6 +50,84 @@ async def test_agent_endpoint_injects_authenticated_user(client, monkeypatch):
     assert seen == [42]
 
 
+@pytest.mark.parametrize("scenario", ["bare_text", "unknown_tool", "multiple_tools", "recover", "no_solution"])
+async def test_supervisor_validates_execution_before_returning_sse(client, monkeypatch, scenario):
+    import json
+
+    from langchain.agents import create_agent
+    from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+    from langchain_core.messages import AIMessage
+    from app.agent.tracord_agent import TracordAgent
+    from app.agent.travel.tools.travel_plan import travel_plan
+    from app.agent.travel.services import travel_plan_tool
+    from evaluation.fixtures import planning_data
+    from app.routers import agent
+
+    class Model(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+    def routed(*names):
+        return AIMessage(content="", tool_calls=[
+            {"name": name, "args": {}, "id": f"call-{index}"}
+            for index, name in enumerate(names)
+        ])
+
+    bare_text = AIMessage(content="杭州的饭钱已经登记。")
+    first = {
+        "bare_text": bare_text,
+        "unknown_tool": routed("unknown_tool"),
+        "multiple_tools": routed("operation_agent_tool", "travel_agent_tool"),
+        "recover": bare_text,
+        "no_solution": routed("travel_agent_tool"),
+    }[scenario]
+    second = routed("operation_agent_tool") if scenario == "recover" else first
+    supervisor = Model(responses=[first, second, routed("operation_agent_tool")])
+    calls = []
+
+    class Operation:
+        async def ainvoke(self, *args, **kwargs):
+            calls.append("operation")
+            return {"messages": [AIMessage(content="账单已登记。")]}
+
+    async def over_budget(cons):
+        calls.append("plan")
+        return planning_data()
+
+    monkeypatch.setattr(travel_plan_tool, "load_data", over_budget)
+    monkeypatch.setattr(agent, "TracordAgent", lambda **kwargs: TracordAgent(
+        **kwargs, model=supervisor, children={
+            "operation": Operation(),
+            "travel": create_agent(Model(responses=[routed("travel_plan")]), tools=[travel_plan]),
+        },
+    ))
+
+    query = ("出发地：北京\n目的地：杭州\n天数：2\n人数：2\n总预算：50"
+             if scenario == "no_solution" else "昨晚杭州餐费86元，帮我登记。")
+    token = AuthHandler().encode_login_token(42)["access_token"]
+    response = await client.post("/agent/chat", json={"query": query}, headers={
+        "Authorization": f"Bearer {token}", "Accept": "text/event-stream",
+    })
+    assert response.status_code == 200
+    frames = response.text.strip().split("\n\n")
+    assert frames[-1].startswith("event: done")
+    result = json.loads(frames[-2].splitlines()[1][6:])["result"]
+    if scenario == "no_solution":
+        assert calls == ["plan"]
+        assert result["status"] == "no_solution"
+        assert result["code"] == "no_feasible_plan"
+        assert supervisor.i == 1
+    elif scenario == "recover":
+        assert calls == ["operation"]
+        assert result["status"] == "success"
+        assert supervisor.i == 2
+    else:
+        assert calls == []
+        assert result["status"] == "model_error"
+        assert result["code"] == "invalid_route"
+        assert supervisor.i == 2
+
+
 async def test_business_api_cross_user_read_write_delete(client, db_session):
     from app.models import User
     async with db_session.begin():
@@ -208,7 +286,7 @@ async def test_dated_planning_sse_preserves_partial_and_clarification(client, pl
         return planning_data()["restaurants"]
 
     async def load_hotels(city, max_price):
-        return planning_data()["accommodations"]
+        return planning_data()["accommodations"].assign(is_reference=True, source="reference", source_reason="timeout")
 
     async def load_transport(start, end, travel_date):
         calls.append((start, end, travel_date))
@@ -253,6 +331,8 @@ async def test_dated_planning_sse_preserves_partial_and_clarification(client, pl
     assert outcome["data"]["unmet_attractions"] == ["不存在的景点"]
     assert set(calls) == {("北京", "杭州", departure), ("杭州", "北京", returning)}
     days = outcome["data"]["itinerary"]
+    hotel = next(act for day in days for act in day["activities"] if act["type"] == "accommodation")
+    assert hotel["source_status"] == "reference" and hotel["source_reason"] == "timeout"
     assert [day["date"] for day in days] == [departure.isoformat(), returning.isoformat()]
     for day, train in ((days[0], days[0]["activities"][0]), (days[-1], days[-1]["activities"][-1])):
         assert train["service_date"] == day["date"]
@@ -376,6 +456,119 @@ async def test_sse_delivers_progress_before_completion_and_cancels_on_close():
     assert closed.is_set()
 
 
+async def test_planning_replays_committed_result_after_stream_break(client, db_session, planning_users, monkeypatch):
+    import json
+    from uuid import uuid4
+
+    from app.agent.travel.services import travel_plan_tool
+    from app.models import PlanningDraft
+    from app.routers import agent
+    from evaluation.fixtures import planning_data
+
+    budgets = []
+
+    async def load_data(constraints):
+        budgets.append(constraints["budget"])
+        return planning_data()
+
+    monkeypatch.setattr(travel_plan_tool, "load_data", load_data)
+    headers = {**planning_users(1), "Accept": "text/event-stream"}
+
+    async def submit(body, user=1):
+        return await client.post("/agent/chat", json=body, headers={**headers, **planning_users(user)})
+
+    def result(response):
+        assert response.status_code == 200
+        frames = response.text.strip().split("\n\n")
+        assert frames[-1].startswith("event: done")
+        return json.loads(frames[-2].splitlines()[1][6:])["result"]
+
+    initial = {
+        "query": "出发地：北京\n目的地：杭州\n天数：2\n人数：2\n总预算：2000",
+        "mode": "travel_plan", "remember_plan": True, "request_id": str(uuid4()),
+    }
+    created = result(await submit(initial))
+    draft = created["data"]["draft"]
+    assert result(await submit(initial)) == created
+    assert budgets == [2000]
+
+    update = {"query": "预算改成 2500", "request_id": str(uuid4()), **draft}
+    emit = agent._event
+    dropped = {}
+
+    def drop_result(name, **payload):
+        if name == "result":
+            dropped.update(payload["result"])
+            raise ConnectionError("stream stopped after commit")
+        return emit(name, **payload)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(agent, "_event", drop_result)
+        with pytest.raises(ConnectionError, match="stream stopped after commit"):
+            await submit(update)
+
+    replay = result(await submit(update))
+    assert replay == dropped
+    assert replay["status"] == "success"
+    assert replay["data"]["draft"] == {**draft, "revision": 2}
+    assert (await submit({**update, "query": "预算改成 2600"})).status_code == 409
+    assert (await submit({**update, "revision": 2})).status_code == 409
+    assert (await submit({**update, "request_id": str(uuid4())})).status_code == 409
+    assert (await submit(update, user=2)).status_code == 404
+    assert budgets == [2000, 2500]
+    async with db_session.begin():
+        saved = await db_session.get(PlanningDraft, (1, draft["thread_id"]), populate_existing=True)
+        assert saved.revision == 2 and saved.constraints["budget"] == 2500
+
+
+@pytest.mark.parametrize("failure", ["missing_return", "search_limit"])
+async def test_interrupted_planning_keeps_draft_retryable(client, db_session, planning_users, monkeypatch, failure):
+    import json
+    from uuid import uuid4
+
+    from app.agent.travel.services import planner_engine, travel_plan_tool
+    from app.models import PlanningSubmission
+    from app.services.planning_drafts import PlanningDraftStore
+    from evaluation.fixtures import planning_data
+
+    ready = False
+
+    async def load_data(_):
+        return planning_data(scenario="no_return" if failure == "missing_return" and not ready else "normal")
+
+    monkeypatch.setattr(travel_plan_tool, "load_data", load_data)
+    draft = await PlanningDraftStore(db_session, 1).save({
+        "start_city": "北京", "target_city": "杭州", "days": 2, "people_number": 1,
+        "budget": 2000, "overall_budget": 2000,
+    }, None, None)
+    body = {"query": "预算改成 2500", "mode": "travel_plan", "request_id": str(uuid4()), **draft}
+
+    async def submit():
+        response = await client.post("/agent/chat", json=body,
+                                     headers={**planning_users(1), "Accept": "text/event-stream"})
+        assert response.status_code == 200
+        frames = response.text.strip().split("\n\n")
+        assert frames[-1].startswith("event: done")
+        return json.loads(frames[-2].splitlines()[1][6:])["result"]
+
+    with monkeypatch.context() as patch:
+        if failure == "search_limit":
+            patch.setattr(planner_engine, "TIME_LIMIT", 0)
+        result = await submit()
+    assert result["status"] == "tool_error"
+    if failure == "missing_return":
+        assert result["code"] == "planning_data_unavailable" and result["retryable"]
+        assert result["data"]["source_issues"] == [{"source": "返程铁路", "reason": "empty"}]
+    else:
+        assert result["code"] == "planning_search_limit" and not result["retryable"]
+    assert (await PlanningDraftStore(db_session, 1).load(draft["thread_id"], 1))["budget"] == 2000
+    async with db_session.begin():
+        assert await db_session.get(PlanningSubmission, (1, body["request_id"])) is None
+    ready = True
+    result = await submit()
+    assert result["status"] == "success" and result["data"]["draft"]["revision"] == 2
+
+
 async def test_planning_draft_concurrent_updates_commit_only_one_revision(db_session, planning_users):
     from asyncio import gather
 
@@ -403,9 +596,34 @@ async def test_planning_draft_concurrent_updates_commit_only_one_revision(db_ses
     assert saved["budget"] == next(budget for budget in results if budget is not None)
 
 
+async def test_billing_requires_committed_receipt(client, planning_users, monkeypatch):
+    import json
+
+    from app.routers import agent
+
+    class BillingWithoutWrite:
+        def __init__(self, **kwargs):
+            pass
+
+        async def execute_stream(self, query):
+            yield "已在北京记账一笔。"
+
+    monkeypatch.setattr(agent, "TracordAgent", BillingWithoutWrite)
+    response = await client.post(
+        "/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
+        json={"query": "今天在北京坐地铁用了12块，算到交通开销里。"},
+    )
+    assert response.status_code == 200
+    result = next(line[6:] for line in response.text.splitlines()
+                  if line.startswith("data: ") and '"result":' in line)
+    outcome = json.loads(result)["result"]
+    assert outcome["status"] == "tool_error" and outcome["code"] == "billing_receipt_missing"
+
+
 async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt(
     client, db_session, planning_users, monkeypatch,
 ):
+    import json
     from uuid import uuid4
 
     from sqlalchemy import text
@@ -427,7 +645,7 @@ async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt
 
     monkeypatch.setattr(agent, 'TracordAgent', BillingAgent)
     headers = planning_users(1)
-    body = {'query': '杭州餐饮20.10元、打车35.50元', 'request_id': str(uuid4())}
+    body = {'query': '记账：杭州餐饮20.10元、打车35.50元', 'request_id': str(uuid4())}
 
     async def counts():
         async with db_session.begin():
@@ -441,8 +659,13 @@ async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt
             "CREATE TRIGGER reject_second_bill BEFORE INSERT ON bills "
             "WHEN NEW.category = 1 BEGIN SELECT RAISE(ABORT, 'test failure'); END"
         ))
-    failed = await client.post('/agent/chat', headers=headers, json=body)
-    assert '未确认成功' in failed.text
+    failed = await client.post('/agent/chat', headers={**headers, "Accept": "text/event-stream"}, json=body)
+    assert failed.status_code == 200
+    result_frame = failed.text.strip().split("\n\n")[-2]
+    assert result_frame.startswith("event: result\n")
+    outcome = json.loads(result_frame.splitlines()[1][6:])["result"]
+    assert outcome["status"] == "tool_error" and outcome["code"] == "billing_write_failed"
+    assert outcome["retryable"]
     assert await counts() == (0, 0, 0, 0)
 
     async with db_session.begin():

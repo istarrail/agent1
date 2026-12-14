@@ -1,14 +1,13 @@
 from langchain_chroma import Chroma
 from app.agent.utils.config_handler import chroma_config
 from app.agent.model.factory import embedding_model
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 import os
 import json
 from app.agent.utils.path_tool import get_abs_path
 from app.agent.utils.file_handler import txt_loader_by_city, pdf_loader, csv_loader, listdir_with_allowed_type, get_file_md5_hex
 from app.agent.utils.logger_handler import logger
 from langchain_core.documents import Document
-from app.agent.travel.services.document_ids import identify_documents
+from app.agent.travel.services.document_ids import GUIDE_INDEX_VERSION, split_guide_documents
 
 
 class VectorStoreService:
@@ -22,14 +21,6 @@ class VectorStoreService:
             collection_name=chroma_config["slot_collection_name"],
             embedding_function=embedding_model,
             persist_directory=get_abs_path(chroma_config["persist_directory"]),
-        )
-        #文本分割器
-        self.spiter = RecursiveCharacterTextSplitter(
-            chunk_size=chroma_config["chunk_size"], 
-            chunk_overlap=chroma_config["chunk_overlap"],
-            separators=chroma_config["separators"],
-            #长度统计
-            length_function=len,
         )
 
     #带相似度分数的检索（用于判断知识库是否 miss）
@@ -80,7 +71,10 @@ class VectorStoreService:
         for path in allowed_file_path:
             md5_hex = get_file_md5_hex(path)
             existing = self.vector_store.get(where={'source': path}, include=['metadatas'])
-            if existing['ids'] and all(m.get('content_hash') == md5_hex and m.get('chunk_id') for m in existing['metadatas']):
+            if existing['ids'] and all(
+                m.get('content_hash') == md5_hex and m.get('index_version') == GUIDE_INDEX_VERSION
+                and m.get('chunk_id') for m in existing['metadatas']
+            ):
                 logger.info(f"[加载知识库] {path}内容已存在, 跳过")
                 continue
             try:
@@ -89,21 +83,13 @@ class VectorStoreService:
                     logger.warning(f"[加载知识库] {path}内容为空, 跳过")
                     continue
 
-                # txt 已按城市切好，直接存；pdf/csv 才需要 split
-                if path.endswith(".txt"):
-                    final_documents = documents
-                else:
-                    final_documents = self.spiter.split_documents(documents)
-                # 统一给所有 chunk 加 source（来源文件路径），用于分文件增量更新
-                for d in final_documents:
-                    d.metadata["source"] = path
+                final_documents = split_guide_documents(documents, path)
                 if not final_documents:
                     logger.warning(f"[加载知识库] {path}内容分割为空, 跳过")
                     continue
                 #将内容存进向量库
-                identify_documents(final_documents, path)
                 for doc in final_documents:
-                    doc.metadata['content_hash'] = md5_hex
+                    doc.metadata.update(content_hash=md5_hex, index_version=GUIDE_INDEX_VERSION)
                 new_ids = [doc.metadata['chunk_id'] for doc in final_documents]
                 self.vector_store.add_documents(final_documents, ids=new_ids)
                 stale_ids = set(existing['ids']) - set(new_ids)

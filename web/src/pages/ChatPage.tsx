@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useLocation, useNavigate } from "react-router-dom";
-import { streamChat } from "../api";
+import { ApiError, streamChat } from "../api";
 import { useApp } from "../context";
 import { Confirm, money, PageHeader } from "../components";
 import { isChatResult, isItinerary, parseReply } from "../itinerary";
@@ -59,7 +59,7 @@ function label(labels: Record<string, string>, key: string) {
   return Object.hasOwn(labels, key) ? labels[key] : key;
 }
 
-type PendingChat = { id: string; text: string; draft?: PlanningDraftRef | null };
+type PendingChat = { id: string; text: string; draft: PlanningDraftRef | null; mode?: "travel_plan" };
 
 function isDraftRef(value: unknown): value is PlanningDraftRef {
   if (!value || typeof value !== "object" || !("thread_id" in value) || !("revision" in value)) return false;
@@ -71,12 +71,22 @@ function readPendingChat(key: string): PendingChat | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) || "null");
     if (typeof value?.id === "string" && typeof value?.text === "string")
-      return { id: value.id, text: value.text, draft: isDraftRef(value.draft) ? value.draft : null };
+      return {
+        id: value.id, text: value.text, draft: isDraftRef(value.draft) ? value.draft : null,
+        mode: value.mode === "travel_plan" ? "travel_plan" : undefined,
+      };
   } catch {
     // The current page can still retry when browser storage is unavailable.
   }
   return null;
 }
+
+const SOURCE_REASON: Record<string, string> = {
+  timeout: "查询超时", unavailable: "服务暂不可用", empty: "未取得可用数据", unconfigured: "服务未配置",
+};
+const PLAN_FAILURE: Record<string, string> = {
+  planning_data_unavailable: "缺少规划数据", planning_search_limit: "达到搜索上限", planning_timeout: "规划处理超时",
+};
 
 export function ItineraryCard({ plan, revise }: { plan: Itinerary; revise?: () => void }) {
   return (
@@ -129,7 +139,20 @@ export function ItineraryCard({ plan, revise }: { plan: Itinerary; revise?: () =
                         : `参考班次与估价${a.service_date ? `（参考日期 ${a.service_date}）` : ""}`}
                       {a.queried_at && Number.isFinite(Date.parse(a.queried_at)) &&
                         ` · 查询于 ${queryTime.format(new Date(a.queried_at))}（北京时间）`}
+                      {a.source && a.source !== "reference" && ` · ${a.source}`}
                     </p>
+                  )}
+                  {a.type === "accommodation" && (
+                    <p>
+                      {a.source_status === "reference" ? "住宿参考估价，房源待确认" : "住宿估价，房源待确认"}
+                      {a.source_reason && ` · ${label(SOURCE_REASON, a.source_reason)}`}
+                      {a.source && a.source !== "reference" && ` · ${a.source}`}
+                      {a.queried_at && Number.isFinite(Date.parse(a.queried_at)) &&
+                        ` · 查询于 ${queryTime.format(new Date(a.queried_at))}（北京时间）`}
+                    </p>
+                  )}
+                  {a.type === "attraction" && a.source && (
+                    <p>{a.source === "reference" ? "本地参考资料" : a.source} · 营业时间和门票待确认</p>
                   )}
                   {(a.transports || []).map((t, j) => (
                     <p key={j}>
@@ -269,9 +292,11 @@ export default function ChatPage() {
     }
     const abort = new AbortController();
     controller.current = abort;
-    const planning = !retry && fromPlanningDraft;
-    const submission = planning ? null : retry ?? { id: crypto.randomUUID(), text: text.trim(), draft: activeDraft };
-    if (submission) rememberPending(submission);
+    const submission: PendingChat = retry ?? {
+      id: crypto.randomUUID(), text: text.trim(), draft: fromPlanningDraft ? null : activeDraft,
+      mode: fromPlanningDraft ? "travel_plan" : undefined,
+    };
+    rememberPending(submission);
     setRunning(true);
     setProgress(null);
     setQuery("");
@@ -295,22 +320,26 @@ export default function ChatPage() {
               message.id === id ? { ...message, raw } : message,
             ),
           );
-      }, planning ? "travel_plan" : undefined, submission?.id, {
+      }, submission.mode, submission.id, {
         onStage: (stage) => { if (alive.current) setProgress(stage); },
-        draft: submission?.draft ?? null,
+        draft: submission.draft,
       });
       if (alive.current && result) {
-        if (result.data?.draft) setActiveDraft(result.data.draft);
+        const draft = result.data?.draft;
+        if (draft) setActiveDraft((current) =>
+          current?.thread_id === draft.thread_id && current.revision > draft.revision ? current : draft,
+        );
         setMessages((messages) => messages.map((message) =>
           message.id === id ? { ...message, raw: result.message, result, planningQuery: text.trim() } : message,
         ));
       }
       const failed = result?.status === "model_error" || result?.status === "tool_error";
-      if (alive.current && submission && (!failed ||
-        result?.code === "operation_outcome_unknown" || result?.code === "draft_conflict"))
+      if (alive.current && (!failed ||
+        result?.code === "operation_outcome_unknown" || result?.code === "draft_conflict" ||
+        result?.code === "planning_search_limit"))
         rememberPending(null);
       if (alive.current && !result?.data?.draft && (result?.status === "clarification" ||
-        (fromPlanningDraft && (result ? !isItinerary(result.data) : !parseReply(finalText).plans.length))))
+        (submission.mode && (result ? !isItinerary(result.data) : !parseReply(finalText).plans.length))))
         setPlanningToRevise(text);
       if (alive.current) invalidate();
     } catch (e) {
@@ -329,11 +358,9 @@ export default function ChatPage() {
               : message,
           ),
         );
-        notify(
-          submission ? reason + " 可用「重试上次发送」继续同一次提交。" : reason,
-          !abort.signal.aborted,
-        );
-        if (fromPlanningDraft) setPlanningToRevise(text);
+        const rejected = e instanceof ApiError && [404, 409, 422].includes(e.status);
+        if (rejected) rememberPending(null);
+        notify(rejected ? reason : reason + " 可用「重试上次发送」继续同一次提交。", !abort.signal.aborted);
       }
     } finally {
       clearTimeout(timer);
@@ -451,10 +478,23 @@ export default function ChatPage() {
                     ) : (
                       <>
                         {result && (result.status !== "success" || plan) &&
-                          <strong>{STATUS[result.status]}</strong>}
+                          <strong>{(result.code && Object.hasOwn(PLAN_FAILURE, result.code) && PLAN_FAILURE[result.code]) || STATUS[result.status]}</strong>}
                         {reply!.text && (
                           <ReactMarkdown>{reply!.text}</ReactMarkdown>
                         )}
+                        {result?.citations?.length ? (
+                          <details className="guide-citations">
+                            <summary>资料引用（{result.citations.length}）</summary>
+                            <ul>
+                              {result.citations.map(({ chunk_id, quote, source, title }) => (
+                                <li key={chunk_id + quote}>
+                                  <span>{title ? title + " · " : ""}{source}</span>
+                                  <blockquote>{quote}</blockquote>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        ) : null}
                         {reply!.plans.map((p, i) => (
                           <ItineraryCard key={i} plan={p} revise={!running && message.planningQuery
                             ? () => result?.data?.draft
@@ -468,6 +508,11 @@ export default function ChatPage() {
                           </button>
                         )}
                         {missing?.length ? <ul>{missing.map((field) => <li key={field}>{field}</li>)}</ul> : null}
+                        {result?.data?.source_issues?.length ? (
+                          <ul>{result.data.source_issues.map(({ source, reason }) =>
+                            <li key={source}>{source} · {label(SOURCE_REASON, reason)}</li>,
+                          )}</ul>
+                        ) : null}
                         {reply!.broken && (
                           <p className="form-error">
                             行程数据未完整返回或格式异常，请重试。

@@ -25,3 +25,7 @@ def test_router_handles_known_intents_and_leaves_ambiguous_queries_for_superviso
     assert router.classify("帮我规划杭州三天旅行").intent is Intent.TRAVEL_PLAN
     assert router.classify("查一下账单").intent is Intent.BILL_QUERY
     assert router.classify("今天怎么样").confidence < 0.9
+    assert router.classify("今天在北京坐地铁用了12块，算到交通开销里。").intent is Intent.BILLING
+    assert router.classify("昨晚在杭州吃饭花了86元，帮我登记到这次旅行里。").intent is Intent.BILLING
+    assert router.classify("地铁花了12元，可以算到交通开销里吗？").intent is Intent.SUPERVISOR
+    assert router.classify("地铁花了12元，先不要计入交通开销。").intent is Intent.SUPERVISOR

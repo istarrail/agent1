@@ -56,10 +56,17 @@ export interface Activity {
   transport_status?: "date_matched" | "reference";
   service_date?: string;
   queried_at?: string;
+  source?: string;
+  source_status?: "reference";
+  source_reason?: string;
   start_time: string;
   end_time?: string;
   cost: number;
   transports?: Ride[];
+}
+export interface PlanningSourceIssue {
+  source: string;
+  reason: string;
 }
 export interface Itinerary {
   days: number;
@@ -67,6 +74,7 @@ export interface Itinerary {
   total_cost: number;
   warning?: string | null;
   unmet_attractions?: string[];
+  source_issues?: PlanningSourceIssue[];
   itinerary: { day: number; date?: string; activities: Activity[] }[];
 }
 export type ChatStatus = "success" | "partial" | "clarification" | "no_solution" |
@@ -75,7 +83,9 @@ export interface ChatResult {
   status: ChatStatus;
   message: string;
   code?: string | null;
-  data: ((Itinerary | { missing_fields?: string[]; warning?: string }) & { draft?: PlanningDraftRef }) | null;
+  retryable?: boolean;
+  citations?: { doc_id: string; chunk_id: string; source: string; title: string; quote: string }[];
+  data: ((Itinerary | { missing_fields?: string[]; warning?: string; source_issues?: PlanningSourceIssue[] }) & { draft?: PlanningDraftRef }) | null;
 }
 export interface PlanningDraftRef {
   thread_id: string;

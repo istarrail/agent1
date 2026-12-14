@@ -82,6 +82,8 @@ def summarize(records: list[dict]) -> dict:
     tools = [r for r in records if r['tool_success'] is not None]
     answerable = [r for r in rags if r['relevant_ids']]
     no_answer = [r for r in rags if not r['relevant_ids']]
+    answer_key = [r for r in answerable if r.get('answer_key_match') is not None]
+    gold_quote = [r for r in answerable if r.get('gold_quote_match') is not None]
     return {
         "samples": len(records),
         "denominators": {'routes': len(slots), 'slots': len(slot_values), 'tools': len(tools), 'plans': len(plans), 'rag_answerable': len(answerable), 'rag_no_answer': len(no_answer), 'retries': len(records)},
@@ -98,4 +100,6 @@ def summarize(records: list[dict]) -> dict:
         "latency_p95_ms": percentile(latencies, .95),
         "rag_recall_at_5": sum(recall_at_k(r['relevant_ids'], r['retrieved_ids']) for r in answerable) / len(answerable) if answerable else None,
         "rag_no_answer_accuracy": mean(no_answer, 'abstained'),
+        "rag_answer_key_match_rate": mean(answer_key, 'answer_key_match'),
+        "rag_gold_quote_match_rate": mean(gold_quote, 'gold_quote_match'),
     }

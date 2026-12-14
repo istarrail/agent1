@@ -18,6 +18,7 @@ from app.agent.observability import progress_sink, trace_id as log_trace_id
 from app.agent.router import Intent, IntentRouter
 from app.agent.travel.services.planning_revision import looks_like_revision
 from app.agent.travel.tools.travel_plan import planning_runner, run_travel_plan
+from app.agent.travel.tools.rag import run_rag
 from app.agent.utils.logger_handler import logger
 from app.schemas.agent import ChatRequest
 from fastapi.responses import StreamingResponse
@@ -107,12 +108,30 @@ async def chat(
         raise HTTPException(422, "草稿续改需要 SSE。")
     store = PlanningDraftStore(session, user_id)
     thread_id = str(request.thread_id) if request.thread_id else None
-    previous = await store.load(thread_id, request.revision) if thread_id else None
+    query_hash = sha256(request.model_dump_json(exclude={"request_id"}).encode("utf-8")).hexdigest()
 
-    async def save_draft(constraints):
-        if constraints == previous:
-            return {"thread_id": thread_id, "revision": request.revision}
-        return await store.save(constraints, thread_id, request.revision)
+    async def replay_stream(receipt):
+        yield legacy_message(receipt)
+
+    if remembers and request.request_id and (receipt := await store.replay(request_id, query_hash)):
+        return _chat_response(replay_stream(receipt), sse, request_id)
+
+    previous = None
+    if thread_id:
+        try:
+            previous = await store.load(thread_id, request.revision)
+        except HTTPException as error:
+            # An identical request can commit between the receipt lookup and the version check.
+            if error.status_code == 409 and request.request_id:
+                if receipt := await store.replay(request_id, query_hash):
+                    return _chat_response(replay_stream(receipt), sse, request_id)
+            raise
+
+    async def save_draft(constraints, result):
+        return await store.complete(
+            constraints, result, thread_id=thread_id, revision=request.revision, previous=previous,
+            request_id=request_id, query_hash=query_hash,
+        )
 
     async def plan_stream():
         started = perf_counter()
@@ -131,20 +150,32 @@ async def chat(
         finally:
             logger.info("[planning] direct_total_ms=%.1f", (perf_counter() - started) * 1000)
 
-    decision = IntentRouter().classify(request.query) if remembers else None
+    decision = IntentRouter().classify(request.query)
     continue_plan = thread_id is not None and decision.intent is Intent.SUPERVISOR and looks_like_revision(request.query)
-    if request.mode == "travel_plan" or continue_plan or (decision and decision.intent is Intent.TRAVEL_PLAN):
+    if request.mode == "travel_plan" or continue_plan or (remembers and decision.intent is Intent.TRAVEL_PLAN):
         return _chat_response(plan_stream(), sse, request_id)
+
+    if decision.intent is Intent.TRAVEL_RAG and decision.confidence >= 0.9:
+        async def guide_stream():
+            try:
+                yield legacy_message(await run_rag(request.query))
+            except Exception:
+                logger.exception("[rag] request failed")
+                yield legacy_message(AgentResult(
+                    AgentStatus.TOOL_ERROR, "攻略服务暂时不可用，请稍后再试。", retryable=True,
+                ))
+
+        return _chat_response(guide_stream(), sse, request_id)
 
     billing = SmartBillingService(
         session, user_id, request_id,
         sha256(request.query.encode("utf-8")).hexdigest(),
     )
     if request.request_id and (reply := await billing.replay()):
-        async def replay_stream():
+        async def replay_bill():
             yield reply
 
-        return _chat_response(replay_stream(), sse, request_id)
+        return _chat_response(replay_bill(), sse, request_id)
 
     cities_repo = CitiesRepository(session=session)
     trips_repo = TripsRepository(session=session)
@@ -168,9 +199,16 @@ async def chat(
 
     async def run_remembered_plan(query: str) -> str:
         nonlocal plan_reply
+
+        async def save_new_draft(constraints, result):
+            return await store.complete(
+                constraints, result, thread_id=None, revision=None, previous=None,
+                request_id=request_id, query_hash=query_hash,
+            )
+
         async with plan_lock:
             if plan_reply is None:
-                plan_reply = await run_travel_plan(query, save_draft=lambda constraints: store.save(constraints, None, None))
+                plan_reply = await run_travel_plan(query, save_draft=save_new_draft)
             return plan_reply
 
     async def chat_stream():
@@ -178,6 +216,20 @@ async def chat(
         trace_token = log_trace_id.set(billing.request_id)
         plan_token = planning_runner.set(run_remembered_plan if remembers else None)
         try:
+            if decision.intent is Intent.BILLING:
+                text = "".join([chunk async for chunk in agent.execute_stream(request.query)])
+                if receipt := await billing.replay():
+                    yield receipt
+                    return
+                outcome = (stream_results.get() or {}).get(text)
+                if outcome and not outcome.ok:
+                    yield text
+                else:
+                    yield legacy_message(AgentResult(
+                        AgentStatus.TOOL_ERROR, "未确认账单写入。请核对消费记录，或使用同一次提交重试。",
+                        code="billing_receipt_missing", retryable=True,
+                    ))
+                return
             async for chunk in agent.execute_stream(request.query):
                 yield chunk
         finally:
