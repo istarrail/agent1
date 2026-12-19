@@ -1,0 +1,50 @@
+{
+  "server_sha256": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "source_sha256": {
+    "evaluation/billing_live.py": "c7f15adf0cd253cb006d339da7476a30bf13c8b553571afee597818c2e7a6579",
+    "app/services/smart_billing.py": "8c49df266ea5cbd178590b71259cc69eb326d3a1b98137f1ff2bc22ad1709af8",
+    "app/services/billing_validation.py": "51fd043e95a15d989b492891975a8d2dd4baf7d74f18d963db885a5386e6e6e9",
+    "app/services/receipts.py": "47a602a5c2b3aaf1400d7f2eb3088e9e108346bea7543f865a668ed4972d14e3",
+    "app/services/chat_submissions.py": "6f16202afdb2b3349e7f97798bea13681a50ab77fd48f15cebecb6f1a0554ab2",
+    "app/routers/chat_stream.py": "81c0c58bafb6362f55617fb6fe7374d0478cbc4f91ba630fc8746f9f12c5549a",
+    "app/services/billing_guide.py": "a1a281bc4174ae238d16228f8e225ada8df4fd1e006cc797cb7d1458fa11ad8d",
+    "app/routers/agent.py": "8699025830f9d8c94fefed0e488e716c6572748a385df1ba8658a09bb85b07c0",
+    "app/agent/router.py": "2040fab97a9564df21714b0667c0459e0f394e1ca344ef46e6020fa6cdd92078",
+    "app/agent/operation/agent.py": "01b7d6a3c0363db41d92d4a257c21f6c7863f3dffbe6489c0ed2a3ab635135ce",
+    "app/agent/operation/tools/smart_bill.py": "b6ec383b80cb52f01f908240e6108b00056177733e4cdaa6378c64fd2f4f1fd0",
+    "app/agent/prompts/operation_prompt.txt": "f2f344b4b757e8d35b58fd47bfddbc4ac61994ff60381a3cfaef18ce9d29fc47",
+    "app/agent/model/factory.py": "7e340f567a9c25181701fc032ccfcb467ada45f71a3d3f64601260e51c554ab7"
+  },
+  "model": "qwen3.5-0.8b.gguf",
+  "options": [
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "--alias",
+    "qwen",
+    "--parallel",
+    "4",
+    "-c",
+    "16384",
+    "--reasoning",
+    "off",
+    "-ngl",
+    "0",
+    "--seed",
+    "20261214"
+  ],
+  "transport": "ASGI POST /agent/chat",
+  "mysql": "8.0.46",
+  "isolation": "REPEATABLE-READ",
+  "migration": "da5b29de74af",
+  "engine": "InnoDB",
+  "model_calls": 29,
+  "concurrent_calls": {
+    "api_shared": 1,
+    "api_distinct": 4
+  },
+  "passed": 28,
+  "groups": 28
+}

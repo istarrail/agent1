@@ -191,7 +191,7 @@ export async function streamChat(
   onText: (text: string) => void,
   mode?: "travel_plan",
   requestId?: string,
-  options?: { onStage: (stage: ChatStage) => void; draft: PlanningDraftRef | null },
+  options?: { onStage: (stage: ChatStage) => void; draft: PlanningDraftRef | null; billingRef?: string },
 ) {
   const response = await request("/agent/chat", {
     method: "POST",
@@ -199,7 +199,7 @@ export async function streamChat(
     body: JSON.stringify({
       query, mode, request_id: requestId,
       ...(options && {
-        remember_plan: true, ...options.draft,
+        remember_plan: true, ...options.draft, billing_ref: options.billingRef,
       }),
     }),
     signal,

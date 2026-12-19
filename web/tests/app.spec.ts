@@ -524,6 +524,46 @@ test("interrupted billing retries the same request after a reload", async ({ pag
   expect(errors).toEqual([]);
 });
 
+test("billing references survive reload and retry, and clear with the conversation", async ({ page }) => {
+  const { errors } = await setup(page);
+  const submissions: Record<string, unknown>[] = [];
+  await page.route("**/api/agent/chat", (route) => {
+    const body = route.request().postDataJSON();
+    submissions.push(body);
+    if (submissions.length === 2) return route.abort("failed");
+    const result = {
+      status: "success", message: "账单回复" + submissions.length,
+      data: submissions.length === 1 ? { billing_ref: body.request_id } : null,
+    };
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: result\ndata: ${JSON.stringify({ version: 1, result })}\n\nevent: done\ndata: {"version":1}\n\n`,
+    });
+  });
+  await page.goto("/assistant");
+  async function send(text: string) {
+    await page.getByLabel("发送给旅行助手的消息").fill(text);
+    await page.getByRole("button", { name: "发送", exact: true }).click();
+  }
+  await send("记账：青岛晚饭83元");
+  await expect(page.getByText("账单回复1")).toBeVisible();
+  await page.reload();
+  await send("上一笔多少钱？");
+  await expect(page.getByRole("button", { name: "重试上次发送" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "重试上次发送" }).click();
+  await expect(page.getByText("账单回复3")).toBeVisible();
+  expect(submissions[1].billing_ref).toEqual(submissions[0].request_id);
+  expect(submissions[2]).toEqual(submissions[1]);
+  await page.getByRole("button", { name: "清空对话" }).click();
+  await page.getByRole("button", { name: "确认删除" }).click();
+  await expect(page.getByText("账单回复3")).toHaveCount(0);
+  await send("上一笔多少钱？");
+  await expect(page.getByText("账单回复4")).toBeVisible();
+  expect(submissions[3]).not.toHaveProperty("billing_ref");
+  expect(errors).toEqual([]);
+});
+
 test("ordinary chat resumes the active itinerary after reload", async ({ page }) => {
   await setup(page);
   const draft = { thread_id: "8bf53f96-906d-4c96-aeec-5dea1765ea85", revision: 1 };

@@ -1,0 +1,30 @@
+{
+  "groups": {
+    "spoken": [
+      7,
+      8
+    ],
+    "batch": [
+      3,
+      8
+    ],
+    "reference": [
+      2,
+      6
+    ],
+    "revision": [
+      4,
+      6
+    ],
+    "guard": [
+      8,
+      8
+    ]
+  },
+  "conversations": 36,
+  "passed": 24,
+  "turns": 54,
+  "passed_turns": 42,
+  "incomplete_success": 3,
+  "unexpected_writes": 0
+}

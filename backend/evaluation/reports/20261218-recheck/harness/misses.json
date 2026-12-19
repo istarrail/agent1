@@ -1,0 +1,227 @@
+[
+  {
+    "id": "chat-01",
+    "seed": 20261130,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-03",
+    "seed": 20261130,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-04",
+    "seed": 20261130,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-01",
+    "seed": 20261131,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-03",
+    "seed": 20261131,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-04",
+    "seed": 20261131,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-01",
+    "seed": 20261132,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-03",
+    "seed": 20261132,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "chat-04",
+    "seed": 20261132,
+    "expected_child": "chat",
+    "forced_first_child": "travel",
+    "calls": [
+      {
+        "child": "travel",
+        "outcome": "wrong_route"
+      }
+    ],
+    "result_code": "invalid_route",
+    "raw_model_choices": [
+      [],
+      [],
+      []
+    ],
+    "executed_model_choices": [
+      [
+        "travel_agent_tool"
+      ],
+      [],
+      []
+    ]
+  }
+]

@@ -1,0 +1,230 @@
+[
+  {
+    "id": "fresh-1",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-2",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-3",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-4",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-5",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_batch_mismatch",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-6",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_batch_mismatch",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-7",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_batch_mismatch",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-8",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-9",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-10",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-11",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-12",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "fresh-13",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  }
+]

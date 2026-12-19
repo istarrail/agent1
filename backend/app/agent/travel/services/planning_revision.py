@@ -5,6 +5,7 @@ import json
 import re
 
 from app.agent.travel.services.slot_filler import SlotFillerService, _call_llm, explicit_requirements
+from app.core.constants import CITY_ADCODE_MAP
 
 
 FIELDS = {
@@ -17,7 +18,7 @@ LABELS = {field: label for label, field in FIELDS.items()}
 EDIT_HINT = "请只写要修改的条件，例如「预算改成 2500」「人数：2」或「第二天不去灵隐寺了」。"
 SMALL_COUNTS = dict(zip("一二两三四五六七八九十", (1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10)))
 EDIT_CUE = re.compile(
-    r"预算|上限|人数|天数|出发地|目的地|出发日期|必去景点|"
+    r"预算|上限|人数|天数|出发地|目的地|出发日期|必去景点|改去|换去|改回|恢复到|"
     r"^(?:改成|换成|改去|换去|不想去|不去|取消游览|加上|加一个|加个|增加景点)|"
     r"第[0-9一二三四五六七]+[天日].*(?:不去|不想去|取消游览)|"
     r"(?:[0-9]+|[一二两三四五六七八九十])\s*(?:个人|人|位|天|日)\s*(?:出发|同行|一起|[。！!]?$)"
@@ -33,6 +34,42 @@ def _count_text(value: str) -> str:
     value = re.sub(r"^([一二两三四五六七八九十])(?=\s*(?:个人|人|位|天|日|$))",
                    lambda match: str(SMALL_COUNTS[match[1]]), value)
     return value.removesuffix("个人")
+
+
+_DESTINATION = re.compile(
+    r"(?:请|帮我|这次|这趟|这回)?(?:不(?:想)?去(?P<old>[\u4e00-\u9fff]{2,12}?)了?[，,])?"
+    r"(?:目的地)?(?:改去|换去|改成去|换成去)(?P<new>[\u4e00-\u9fff]{2,12}?)(?:吧)?"
+    r"(?:[，,](?:其他|其余|别的)(?:都)?(?:不动|不变|照旧|保持不变))?"
+)
+_RESTORE = re.compile(
+    r"(?:请|帮我)?(?:把)?(?:人数)?(?:还是)?(?:改回|恢复到|恢复成|恢复)"
+    r"(?P<when>原来|最初|之前|上次|上一版)?(?:的)?"
+    r"(?P<count>(?:[0-9]{1,4}|[一二两三四五六七八九十])(?:个人|人|位))?(?:人数)?(?:吧)?"
+)
+
+
+def spoken_edit(previous: dict, part: str) -> dict:
+    text = re.sub(r"\s+", "", part)
+    if match := _DESTINATION.fullmatch(text):
+        old = (match["old"] or "").removesuffix("市")
+        city = match["new"].removesuffix("市")
+        if old and old != previous.get("target_city"):
+            raise ValueError("原目的地和当前草稿不一致，请明确新的目的地。")
+        if city not in CITY_ADCODE_MAP:
+            raise ValueError("请明确要换去的城市。")
+        return {"目的地": city}
+    if match := _RESTORE.fullmatch(text):
+        if match["count"]:
+            return {"人数": match["count"]}
+        if "人数" not in text:
+            raise ValueError("请说明要恢复哪一项条件。")
+        key = "_original_people" if match["when"] in ("最初", "原来") else "_previous_people"
+        if not previous.get(key):
+            raise ValueError("没有可恢复的人数记录，请明确人数。")
+        return {"人数": str(previous[key])}
+    if re.search(r"改去|换去|改回|恢复到", text):
+        raise ValueError(EDIT_HINT)
+    return {}
 
 
 class UnrecognizedEdit(ValueError):
@@ -55,7 +92,7 @@ def revise_constraints(previous: dict, query: str) -> dict:
         part = raw.strip().rstrip("。！!")
         if not part:
             continue
-        fields = explicit_requirements(part)
+        fields = spoken_edit(updated, part) or explicit_requirements(part)
         if not fields:
             change = re.fullmatch(r"(?:把)?(总预算|预算|人数|天数|出发日期|出发地|目的地)\s*(?:改为|改成|改到|是|为|[:：]|\s+)\s*(.+)", part)
             destination = re.fullmatch(r"(?:改成|换成|改去|换去)\s*去?\s*([\w ]{1,24})", part)
@@ -83,6 +120,9 @@ def revise_constraints(previous: dict, query: str) -> dict:
                 if key == "target_city" and parsed[key] != updated.get(key):
                     updated["required_attractions"] = []
                     updated.pop("excluded_attractions_by_day", None)
+                if key == "people_number" and updated.get(key) and parsed[key] != updated[key]:
+                    updated.setdefault("_original_people", updated[key])
+                    updated["_previous_people"] = updated[key]
                 updated[key] = parsed[key]
             continue
 

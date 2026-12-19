@@ -1,5 +1,5 @@
 #导入pydantic，校验或约束发送的数据
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 from typing import Annotated
 
 username_str = Annotated[str, Field(min_length=3, max_length=20, description="用户名")]
@@ -36,8 +36,7 @@ class UserOut(BaseModel):
     email: EmailStr
     username: username_str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class LoginOut(BaseModel):
     user: UserOut

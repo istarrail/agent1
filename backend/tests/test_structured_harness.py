@@ -153,3 +153,31 @@ async def test_timeout_after_operation_tool_does_not_replay_or_reroute(direct):
     assert outcomes[response].status is AgentStatus.TOOL_ERROR
     assert outcomes[response].code == "operation_outcome_unknown"
     assert outcomes[response].retryable is False
+
+
+@pytest.mark.parametrize("unexpected", ["add_bill", "light_city"])
+async def test_history_query_cannot_invoke_writes(monkeypatch, unexpected):
+    from app.agent.operation import agent as operation
+
+    exposed = []
+
+    class QueryModel(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            exposed.extend(tool.name for tool in tools)
+            return self
+
+    args = ({"city_name": "成都", "bills": [{"amount": 72, "category": 2}]}
+            if unexpected == "add_bill" else {"city_names": ["成都"]})
+    monkeypatch.setattr(operation, "chat_model", QueryModel(responses=[
+        AIMessage(content="", tool_calls=[{"id": "bad", "name": unexpected, "args": args}]),
+    ]))
+    child = operation.build_operation_agent(None, None, None, 1)
+    outcomes = {}
+    token = stream_results.set(outcomes)
+    try:
+        result = await child.ainvoke({"messages": [{"role": "user", "content": "上次去成都花了多少钱？"}]})
+    finally:
+        stream_results.reset(token)
+    assert exposed == ["get_bills"]
+    assert not any(isinstance(message, ToolMessage) for message in result["messages"])
+    assert outcomes[result["messages"][-1].content].code == "invalid_bill_query_tool"

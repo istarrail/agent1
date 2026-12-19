@@ -69,6 +69,7 @@ def summarize(rows):
             "evidence_mrr_at_5": sum(1 / row["evidence_rank"] for row in positives if row["evidence_rank"]) / len(positives),
             "answer_key_matches": sum(row["answer_key_match"] for row in positives),
             "gold_quote_matches": sum(row["gold_quote_match"] for row in positives),
+            "false_abstentions": sum(row["abstained"] for row in positives),
             "static_abstentions": sum(row["abstained"] for row in static),
             "live_abstentions": sum(row["abstained"] for row in live),
             "active_retrieval_p95_ms": percentile([r["retrieval_ms"] for r in group if not r["live_notice"]], .95),

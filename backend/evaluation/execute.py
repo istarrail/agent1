@@ -219,7 +219,7 @@ class Components:
             begin = time.perf_counter()
             reply = await self.model.ainvoke(evidence_prompt(query, lines), response_format=EVIDENCE_RESPONSE_FORMAT, max_tokens=48)
             state['answer_latency_ms'] = (time.perf_counter() - begin) * 1000
-            if parsed := parse_evidence_answer(reply.content, lines):
+            if parsed := parse_evidence_answer(reply.content, lines, query=query):
                 answer, citations = parsed
         response = answer or notice or NO_EVIDENCE
         expected = case.get('answer')

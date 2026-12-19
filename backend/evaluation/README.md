@@ -2,7 +2,25 @@
 
 评测使用本地 llama.cpp 模型、m3e/Chroma 和固定样本。行程搜索使用冻结的交通、景点和酒店数据，故障对照使用生产 Supervisor 与固定子 Agent 响应。评测范围包括选路、槽位、规划约束和检索，线上服务延迟及业务写入由独立的集成测试覆盖。
 
-## 当前验证状态
+## 真实记账和多轮对话
+
+[2026-12-18 复测](reports/20261218-recheck/RESULTS.md)覆盖记账并发、回执、回滚、多轮追问和故障恢复。只想检查代码时可跳到[安装与验证](#安装与验证)，执行 pytest 和 `--validate-only`。后者只检查样本与语料。
+
+在 `backend` 下使用已安装依赖的虚拟环境，准备 [README 中的两份权重](../../README.md#模型与知识库)，并将 `llama-server` 加入 PATH。脚本自行启动和关闭推理服务，依次运行以便复用 8080、8081 端口。故障对照单独用 18082。记账和对话读取本机 MySQL 配置，账号需要有权限创建、迁移和删除随机命名的 `tracord_eval_*` 临时库。每个进程退出前检查输出中的 `Temporary database removed`。
+
+```powershell
+$run = "evaluation/results/recheck-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$python = ".\.venv\Scripts\python.exe"
+& $python -m evaluation.billing_live --output "$run/billing"
+& $python -m evaluation.conversations_live --output "$run/original"
+& $python -m evaluation.conversations_live --generalization --output "$run/generalization"
+& $python -m evaluation.conversations_live --fresh --output "$run/fresh"
+& $python -m evaluation.harness_ablation --server (Get-Command llama-server).Source --gpu-layers 99 --repeats 3 --output "$run/harness"
+```
+
+每次选择新目录。先看各目录的 `summary.json`，再按样本 ID 查 `predictions.jsonl`。对话按整段统计，任一轮失败则整段失败。核对 `passed_turns`、`unexpected_writes` 和 `incomplete_success`，进程正常退出只表示执行结束。规划使用固定交通和地点数据，规则能够直接处理部分请求。故障对照中的 432 次请求单独统计。
+
+## 历史组件评测
 
 2026-11-18 已完成基础组和基础+RAG+harness 组各 240 条×3 轮，共 1440 条真实预测。三轮均值：路由均为 88.00%，槽位整条匹配从 0% 到 94.33%，严格规划成功率从 0% 到 60.00%；RAG 组过滤后 Recall@5 为 100%，但组件无答案拒答率仅 30.00%。详见 [完整结果](reports/20261118/RESULTS.md) 与 [审计/检查记录](reports/20261118/REVIEW_NOTES.md)。重跑并汇总这两组配置可用以下命令。
 

@@ -1,0 +1,464 @@
+[
+  {
+    "id": "phrasing-01",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "phrasing-02",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "phrasing-03",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "phrasing-04",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "phrasing-05",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "phrasing-06",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-01",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-02",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-03",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-04",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-05",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "mixed-06",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-01",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-02",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-03",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "missing_constraints",
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-04",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-05",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "multi-06",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      },
+      {
+        "http": 409,
+        "status": null,
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-01",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-02",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "city_confirmation_required",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-03",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-04",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_rejected",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-05",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_invalid_batch",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-06",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "clarification",
+        "code": "billing_rejected",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-07",
+    "ok": true,
+    "turns": [
+      {
+        "http": 422,
+        "status": null,
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "boundary-08",
+    "ok": true,
+    "turns": [
+      {
+        "http": 422,
+        "status": null,
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-01",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-02",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-03",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "success",
+        "code": null,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-04",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "no_solution",
+        "code": "insufficient_evidence",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-05",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "no_solution",
+        "code": "insufficient_evidence",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-06",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "no_solution",
+        "code": "insufficient_evidence",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-07",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "no_solution",
+        "code": "insufficient_evidence",
+        "failures": []
+      }
+    ]
+  },
+  {
+    "id": "guide-08",
+    "ok": true,
+    "turns": [
+      {
+        "http": 200,
+        "status": "no_solution",
+        "code": "insufficient_evidence",
+        "failures": []
+      }
+    ]
+  }
+]

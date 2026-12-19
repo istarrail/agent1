@@ -5,12 +5,13 @@ from app.core.constants import CITY_ADCODE_MAP, ADCODE_CITY_MAP
 from app.agent.operation.schemas.cities import CityListInput
 from fastapi import HTTPException
 from app.agent.results import failure
+from app.agent.contracts import AgentResult, AgentStatus, legacy_message
 
 #城市操作工具
 def city_tools(service: CitiesService, user_id: int):
     @tool(
             args_schema=CityListInput,
-            # 不加 return_direct: 工具结果回到模型, 让模型生成自然语气回复
+            return_direct=True,
             description="当用户想要点亮或记录自己曾经去过某个城市时使用。支持一次点亮多个城市，例如：去过北京、上海、广州。",
     )
     async def light_city(city_names: list[str]) -> str:
@@ -38,7 +39,14 @@ def city_tools(service: CitiesService, user_id: int):
             if success: parts.append(f"点亮城市{'、'.join(success)}成功")
             if already: parts.append(f"{'、'.join(already)}之前已点亮过")
             if failed: parts.append(f"{'、'.join(failed)}点亮失败")
-            return "；".join(parts)
+            status = AgentStatus.SUCCESS
+            if failed:
+                status = AgentStatus.PARTIAL if success or already else AgentStatus.TOOL_ERROR
+            return legacy_message(AgentResult(
+                status, "；".join(parts), data={"lit": success, "already_lit": already, "failed": failed},
+                side_effects=[{"action": "light_city", "city": name} for name in success],
+                code="city_error" if failed else None,
+            ))
         except Exception as e:
             logger.warning("[cities] write_failed type=%s", type(e).__name__)
             return failure('city_error', '点亮城市失败')

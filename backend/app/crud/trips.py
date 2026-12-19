@@ -11,7 +11,9 @@ class TripsRepository:
     #查询城市内的所有旅行
     async def get_city_trips(self, user_id: int, adcode: str):
         async with self.session.begin():
-            stmt = select(Trip).where(Trip.user_id == user_id, Trip.adcode == adcode).order_by(Trip.create_time.desc())
+            stmt = select(Trip).where(Trip.user_id == user_id, Trip.adcode == adcode).order_by(
+                Trip.create_time.desc(), Trip.id.desc(),
+            )
             result = await self.session.scalars(stmt)
             return result.all()
     #查询所有旅行

@@ -56,7 +56,33 @@ def evidence_prompt(query, lines):
     )
 
 
-def parse_evidence_answer(raw, lines):
+# For practical questions, a mention of the attraction alone is insufficient.
+# Each requested service and fact must appear in the selected evidence line.
+_FACT_RULES = tuple((re.compile(question), re.compile(evidence)) for question, evidence in (
+    (r"价格|多少钱|费用|押金|收费|票价|几元", r"免费|免票|不收|免押|[零一二三四五六七八九十百千万两\d]+(?:\.\d+)?\s*(?:元|块)|[¥￥]\s*\d"),
+    (r"提前几天|提前多少天|提前多久", r"提前.{0,10}(?:天|日|小时|分钟|周)|无需提前"),
+    (r"开放时间|营业时间|几点|何时开", r"\d{1,2}[:：]\d{2}|[一二三四五六七八九十两\d]+点|全天|24小时"),
+    (r"哪里|哪儿|何处|哪一处|哪个入口|领取地点|怎么走", r"位于|在|入口|出口|[东西南北正]门|旁|附近|对面|服务台|中心|大厅|层|楼|路|街|站|码头"),
+    (r"如何预约|怎么预约|预约方式", r"官网|网站|小程序|公众号|电话|现场|线上|平台|无需预约|免预约"),
+    (r"纸质.*(?:地图|导览)|导览图", r"地图|导览图|导览册"),
+    (r"无障碍", r"无障碍|残障|残疾人"),
+    (r"卫生间|厕所|洗手间", r"卫生间|厕所|洗手间|公厕"),
+    (r"寄存|存包", r"寄存|存包|储物柜"),
+    (r"轮椅", r"轮椅"),
+    (r"婴儿车|童车", r"婴儿车|童车|儿童推车"),
+    (r"租用|租借", r"租用|租借|租赁|出租|借用"),
+    (r"自行车|单车", r"自行车|单车"),
+    (r"讲解器|语音导览", r"讲解器|语音导览"),
+    (r"团队|团体", r"团队|团体"),
+    (r"英文|英语", r"英文|英语"),
+))
+
+
+def supports_question(query, quote):
+    return all(not question.search(query) or evidence.search(quote) for question, evidence in _FACT_RULES)
+
+
+def parse_evidence_answer(raw, lines, *, query=""):
     if not isinstance(raw, str):
         return None
     try:
@@ -67,6 +93,8 @@ def parse_evidence_answer(raw, lines):
     if type(ref) is not int or not 1 <= ref <= len(lines):
         return None
     doc, quote = lines[ref - 1]
+    if not supports_question(query, quote):
+        return None
     metadata = doc.metadata
     if not all(isinstance(metadata.get(key), str) and metadata[key] for key in ("doc_id", "chunk_id", "source")):
         return None

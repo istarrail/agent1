@@ -1,0 +1,30 @@
+{
+  "groups": {
+    "phrasing": [
+      6,
+      6
+    ],
+    "mixed": [
+      6,
+      6
+    ],
+    "multi": [
+      6,
+      6
+    ],
+    "boundary": [
+      8,
+      8
+    ],
+    "guide": [
+      8,
+      8
+    ]
+  },
+  "conversations": 34,
+  "passed": 34,
+  "turns": 43,
+  "passed_turns": 43,
+  "incomplete_success": 0,
+  "unexpected_writes": 0
+}

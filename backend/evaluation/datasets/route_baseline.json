@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "harness_v1": "e77047203d93ba092d23ba810400159ca14254d96acb37f2502c9c0e2dca91a8",
+    "route_extra": "4a3ec9d64a98efed5a5b859c554001fc2d1c3cb5e024f763f62e68e5857aa4a1",
+    "v2/intent_slots": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+  },
+  "router": "7606ecf09cec906963c3a2de941d80b4d55d8cd8198c4e63eaf9015b2cb042ea",
+  "direct": {
+    "operation-01": "operation",
+    "operation-04": "operation",
+    "extra-travel-5": "travel",
+    "extra-travel-8": "travel",
+    "extra-operation-4": "operation",
+    "v2-intent-007": "travel",
+    "v2-intent-015": "travel",
+    "v2-intent-023": "travel",
+    "v2-intent-031": "travel",
+    "v2-intent-039": "travel",
+    "v2-intent-047": "travel",
+    "v2-intent-055": "travel",
+    "v2-intent-063": "travel",
+    "v2-intent-071": "travel",
+    "v2-intent-079": "travel",
+    "v2-intent-102": "operation",
+    "v2-intent-127": "operation"
+  }
+}

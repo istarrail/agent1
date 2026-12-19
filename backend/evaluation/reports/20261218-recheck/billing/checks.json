@@ -1,0 +1,365 @@
+[
+  {
+    "id": "db_shared",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 2,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 1
+    },
+    "connections": 12,
+    "workers": 12
+  },
+  {
+    "id": "mixed_shared",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 1,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 1
+    },
+    "connections": 12,
+    "workers": 12
+  },
+  {
+    "id": "db_distinct",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 24,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 12
+    },
+    "connections": 12,
+    "workers": 12
+  },
+  {
+    "id": "mixed_distinct",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 12,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 12
+    },
+    "connections": 12,
+    "workers": 12
+  },
+  {
+    "id": "shortcut",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "supervisor",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "metro",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "same_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "cross_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "question",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "negation",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "shortcut",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "supervisor",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "metro",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "same_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "cross_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "question",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "negation",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "shortcut",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "supervisor",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "metro",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "same_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "cross_city",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 2,
+      "trips": 2,
+      "cities": 2,
+      "receipts": 1
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "question",
+    "ok": true,
+    "model_calls": 2,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "negation",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "count": 1,
+    "replay": null
+  },
+  {
+    "id": "api_shared",
+    "ok": true,
+    "model_calls": 1,
+    "counts": {
+      "bills": 1,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 1
+    },
+    "count": 4,
+    "replay": true
+  },
+  {
+    "id": "api_distinct",
+    "ok": true,
+    "model_calls": 4,
+    "counts": {
+      "bills": 4,
+      "trips": 1,
+      "cities": 1,
+      "receipts": 4
+    },
+    "count": 4,
+    "replay": null
+  },
+  {
+    "id": "rollback",
+    "ok": true,
+    "model_calls": 0,
+    "counts": {
+      "bills": 0,
+      "trips": 0,
+      "cities": 0,
+      "receipts": 0
+    },
+    "mysql_errno": 3819
+  }
+]

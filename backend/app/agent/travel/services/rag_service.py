@@ -16,7 +16,7 @@ async def answer_from_lines(model, query, lines):
     if not lines:
         return NO_EVIDENCE, []
     reply = await model.ainvoke(evidence_prompt(query, lines), response_format=EVIDENCE_RESPONSE_FORMAT, max_tokens=48)
-    return parse_evidence_answer(reply.content, lines) or (NO_EVIDENCE, [])
+    return parse_evidence_answer(reply.content, lines, query=query) or (NO_EVIDENCE, [])
 
 
 class RagSummaryService:

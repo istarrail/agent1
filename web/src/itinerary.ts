@@ -56,6 +56,7 @@ export function isChatResult(value: unknown): value is ChatResult {
         ["doc_id", "chunk_id", "source", "title", "quote"].every((key) => typeof item[key] === "string")))) &&
     ["success", "partial", "clarification", "no_solution", "tool_error", "model_error", "authorization_error"].includes(value.status) &&
     (value.data === null || (isRecord(value.data) &&
+      optionalText(value.data.billing_ref) &&
       (value.data.draft === undefined || (isRecord(value.data.draft) &&
         typeof value.data.draft.thread_id === "string" && positiveInteger(value.data.draft.revision))) &&
       ("itinerary" in value.data ? isItinerary(value.data) :

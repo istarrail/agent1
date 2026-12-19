@@ -1,0 +1,28 @@
+{
+  "inputs": {
+    "app/agent/data/china_city_guide.txt": "f57533ecbd76c3c93ec9dceeb2fbcb0349313c9f65033992faed64ec5b4741b6",
+    "evaluation/datasets/v2/rag.jsonl": "ef87555e887d892494d3d7f5d9fc8cb4e2b95319ac575b1914fc1d48b7d3a3c4",
+    "evaluation/datasets/rag_static_no_answer.jsonl": "3ee27f7acd9500770f272eea018b6a962d08d7b92324cd5497bd39cf1f9f126a"
+  },
+  "models": {
+    "qwen3.5-0.8b.gguf": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+    "m3e-small.gguf": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10"
+  },
+  "server_sha256": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+  "seed": 20261214,
+  "repeats": 3,
+  "cases": 58,
+  "strategies": [
+    "dense",
+    "hybrid",
+    "hybrid_rerank"
+  ],
+  "temperature": 0,
+  "source": {
+    "evaluation/guide_retrieval_ablation.py": "2ac7bd71ed7833b323f061f1df14e68c85bbf8724a863d1fd29094da2dfaaa0d",
+    "app/agent/travel/services/guide_retrieval.py": "95593f5adb1e6af4484730b7018af51f77bec3ad33774237f14423e1b43b7fb5",
+    "app/agent/travel/services/rag_evidence.py": "b6e889d01d6d8b2d359030f2c336cd2bea08663c272ce5bd013c12673b66925c",
+    "app/agent/travel/services/rag_service.py": "ee55ab176f8946d5c060dc8e5bfdeebc4efa654b38428d6d192aef8633a3515d",
+    "app/agent/travel/services/document_ids.py": "78b7b5f31e4a77b51165d9370f615ee470df5b0fdfcdcce3ddcc817c51e62a70"
+  }
+}

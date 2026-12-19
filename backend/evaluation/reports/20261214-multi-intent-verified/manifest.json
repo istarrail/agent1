@@ -1,0 +1,31 @@
+{
+  "seed": 20261214,
+  "models": {
+    "qwen3.5-0.8b.gguf": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+    "m3e-small.gguf": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10",
+    "llama-server.EXE": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f"
+  },
+  "sha256": {
+    "evaluation/conversations_live.py": "3052ef59a4cd7f8d69a73e2b7253bee77e2be64315cb8a6b1fa6e5532c248c29",
+    "evaluation/fixtures.py": "75b4343f0f649c93b65293035d1e34727a0e953b6d29a2522eac49d111e5f983",
+    "app/routers/agent.py": "f4b9acbe6f7f1d5eb2266db14c1083397b67ab05880fb9346859c67cd91f2388",
+    "app/services/smart_billing.py": "38a3759a4077eb68edebb6637f3c03165aac80314d82d81329d326e79cd9a3bf",
+    "app/agent/router.py": "2040fab97a9564df21714b0667c0459e0f394e1ca344ef46e6020fa6cdd92078",
+    "app/services/billing_intents.py": "2610e43f44aebb87b74d6610183e048f52aab9c75f1c8d777b46b3c7723799a9",
+    "app/models/bill_submissions.py": "7e20e77a1e7a57457c859471163fe8e94cd7212954cc0711923ddef055c1e36b",
+    "app/agent/travel/services/rag_evidence.py": "7f0c539211d3f88eedc536ce2b3e64bb7edb57bbe0cfea33c560d7d41cb4f1c2",
+    "app/agent/operation/agent.py": "e607e7f7174160aa6bad40488545b99c48c8fa9286725791c77644fd257941f0",
+    "app/agent/data/slot_example.jsonl": "d5841d2137743a11c9359ce5ae786e75d33bbd4bcecd8c417df64909f7df7f24",
+    "evaluation/billing_live.py": "d9d43f131735fef21e1418d53a747f0230f7f959a45adb0e44e1c55340dfdb53",
+    "app/agent/tracord_agent.py": "720a7d2d2d6f71becaffe0c4f45da82e9e136b32b959877231f0f09a4f0580b6",
+    "app/agent/model/factory.py": "7e340f567a9c25181701fc032ccfcb467ada45f71a3d3f64601260e51c554ab7",
+    "evaluation/datasets/conversations_v1.jsonl": "0cc1fb4749986269301b541112f2fc979c46c20fd09a22c167b173b3a1098c02",
+    "app/agent/data/china_city_guide.txt": "a335bd6dd3016e335d50e5ab346bba92c93fd505bd564ceff1c9e575af7329a2"
+  },
+  "transport": "ASGI /agent/chat",
+  "planning_data": "evaluation.fixtures.planning_data",
+  "mysql": "8.0.46",
+  "migration": "da5b29de74af",
+  "chunks": 32,
+  "examples": 15
+}

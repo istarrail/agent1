@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-12-14T18:42:26.762212+08:00",
+  "route": "上海→杭州",
+  "outbound": "2026-12-19",
+  "attractions": {
+    "received": 10,
+    "usable": 10,
+    "reason": null
+  },
+  "restaurants": {
+    "received": 10,
+    "usable": 10,
+    "reason": null
+  },
+  "hotels": {
+    "received": 5,
+    "usable": 5,
+    "reason": null
+  },
+  "outbound_rail": {
+    "received": 351,
+    "usable": 351,
+    "reason": null
+  },
+  "return_rail": {
+    "received": 372,
+    "usable": 372,
+    "reason": null
+  },
+  "plan": {
+    "days": 2,
+    "budget": 4000,
+    "people": 2,
+    "cost": 2308,
+    "conflict": false,
+    "trains": 2,
+    "visits": 4,
+    "hotels": 1
+  }
+}

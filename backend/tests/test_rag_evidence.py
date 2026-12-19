@@ -84,3 +84,27 @@ def test_quote_must_come_from_text_visible_to_model():
     lines = evidence_lines(passages)
     assert all("只能从原始全文看到" not in line for _, line in lines)
     assert parse_evidence_answer('{"line":2}', lines) is None
+
+
+@pytest.mark.parametrize(("query", "supported", "unrelated"), [
+    ("行李寄存怎么收费？", "行李寄存每件10元。", "景区门票10元。"),
+    ("博物馆几点开放？", "每日9点开放。", "馆内有九个展厅。"),
+    ("团队预约提前几天？", "团队需提前三天预约。", "团队请提前预约。"),
+    ("无障碍洗手间在哪里？", "无障碍卫生间在北门旁。", "南门有普通卫生间。"),
+    ("英语导览怎么预约？", "英文导览可在官网预约。", "提供英文讲解。"),
+    ("导览图在哪儿领取？", "地图可在游客中心领取。", "游客中心位于正门旁。"),
+])
+async def test_verified_quote_must_address_requested_detail(query, supported, unrelated):
+    from app.agent.travel.services.rag_service import answer_from_lines
+
+    async def choose_first(*args, **kwargs):
+        return SimpleNamespace(content='{"line":1}')
+
+    model = SimpleNamespace(ainvoke=choose_first)
+    for quote in (unrelated, supported):
+        doc = Document(page_content=quote, metadata={"doc_id": "d", "chunk_id": "c", "source": "guide"})
+        answer, citations = await answer_from_lines(model, query, evidence_lines([doc]))
+        if quote == supported:
+            assert answer == quote == citations[0]["quote"]
+        else:
+            assert (answer, citations) == (NO_EVIDENCE, [])

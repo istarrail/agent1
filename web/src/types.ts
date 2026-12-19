@@ -85,7 +85,10 @@ export interface ChatResult {
   code?: string | null;
   retryable?: boolean;
   citations?: { doc_id: string; chunk_id: string; source: string; title: string; quote: string }[];
-  data: ((Itinerary | { missing_fields?: string[]; warning?: string; source_issues?: PlanningSourceIssue[] }) & { draft?: PlanningDraftRef }) | null;
+  data: ((Itinerary | { missing_fields?: string[]; warning?: string; source_issues?: PlanningSourceIssue[] }) & {
+    draft?: PlanningDraftRef;
+    billing_ref?: string;
+  }) | null;
 }
 export interface PlanningDraftRef {
   thread_id: string;

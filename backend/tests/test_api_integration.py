@@ -119,7 +119,8 @@ async def test_supervisor_validates_execution_before_returning_sse(client, monke
         assert supervisor.i == 1
     elif scenario == "recover":
         assert calls == ["operation"]
-        assert result["status"] == "success"
+        assert result["status"] == "tool_error"
+        assert result["code"] == "billing_receipt_missing"
         assert supervisor.i == 2
     else:
         assert calls == []
@@ -596,7 +597,13 @@ async def test_planning_draft_concurrent_updates_commit_only_one_revision(db_ses
     assert saved["budget"] == next(budget for budget in results if budget is not None)
 
 
-async def test_billing_requires_committed_receipt(client, planning_users, monkeypatch):
+@pytest.mark.parametrize(("query", "reply"), [
+    ("今天在北京坐地铁用了12块，算到交通开销里。", "已在北京记账一笔。"),
+    ("杭州今天午餐花了80元", "已在杭州记账一笔。"),
+    ("这笔杭州的饭钱是28块", "处理好了。"),
+    ("把午饭也算上", "账单已登记。"),
+])
+async def test_billing_requires_committed_receipt(client, planning_users, monkeypatch, query, reply):
     import json
 
     from app.routers import agent
@@ -606,12 +613,12 @@ async def test_billing_requires_committed_receipt(client, planning_users, monkey
             pass
 
         async def execute_stream(self, query):
-            yield "已在北京记账一笔。"
+            yield reply
 
     monkeypatch.setattr(agent, "TracordAgent", BillingWithoutWrite)
     response = await client.post(
         "/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
-        json={"query": "今天在北京坐地铁用了12块，算到交通开销里。"},
+        json={"query": query},
     )
     assert response.status_code == 200
     result = next(line[6:] for line in response.text.splitlines()
@@ -620,8 +627,181 @@ async def test_billing_requires_committed_receipt(client, planning_users, monkey
     assert outcome["status"] == "tool_error" and outcome["code"] == "billing_receipt_missing"
 
 
+@pytest.mark.parametrize("query", ["杭州午餐花了80元，贵吗？"])
+async def test_read_only_chat_does_not_require_bill_receipt(client, planning_users, monkeypatch, query):
+    from app.routers import agent
+
+    class ReadOnly:
+        def __init__(self, **kwargs):
+            pass
+
+        async def execute_stream(self, query):
+            yield "餐饮 80元，总计 80元"
+
+    monkeypatch.setattr(agent, "TracordAgent", ReadOnly)
+    response = await client.post("/agent/chat", headers=planning_users(1), json={"query": query})
+    assert response.text == "餐饮 80元，总计 80元"
+
+
+async def test_billing_memory_tracks_user_conversation_and_exact_trip(client, db_session, planning_users):
+    from uuid import uuid4
+    from sqlalchemy import select
+    from evaluation.api_ablation import parse_events
+    from app.models import Bill, Trip
+
+    async def ask(query, ref=None, uid=1, request_id=None):
+        body = {"query": query, "billing_ref": ref, "request_id": request_id or str(uuid4())}
+        response = await client.post("/agent/chat", json=body,
+                                     headers={**planning_users(uid), "Accept": "text/event-stream"})
+        assert response.status_code == 200
+        return parse_events(response)[0]
+
+    first = await ask("记账：杭州午饭16元，告诉我这趟总共花了多少")
+    ref = first["data"]["billing_ref"]
+    assert "_memory" not in first
+    second = await ask("记账：苏州打车28元，告诉我这趟总共花了多少", ref)
+    second_ref = second["data"]["billing_ref"]
+    assert "16.00元" in (await ask("第一个城市这趟花了多少？", second_ref))["message"]
+    assert "28.00元" in (await ask("上一笔多少钱？", second_ref))["message"]
+    assert "16.00元" in (await ask("上一笔多少钱？", ref))["message"]
+    assert (await ask("上一笔多少钱？"))["status"] == "clarification"
+    assert (await ask("上一笔多少钱？", ref, uid=2))["status"] == "clarification"
+    assert (await ask("刚才那个城市再记一笔午饭10元", second_ref, uid=2))["status"] == "clarification"
+    assert (await ask("第三个城市合计多少？", second_ref))["status"] == "clarification"
+    assert (await ask("刚才那个城市再记一笔午饭10元吗？", ref))["status"] == "clarification"
+    async with db_session.begin():
+        original_trip = await db_session.scalar(select(Trip.id).where(Trip.adcode == "330100"))
+        db_session.add(Trip(user_id=1, adcode="330100"))
+    rid = str(uuid4())
+    query = "还是刚才那个城市，再记一笔公交车费2元。"
+    addition = await ask(query, ref, request_id=rid)
+    assert addition["data"]["billing_ref"] == rid
+    assert await ask(query, ref, request_id=rid) == addition
+    conflict = await client.post("/agent/chat", json={"query": query, "billing_ref": second_ref, "request_id": rid},
+                                 headers=planning_users(1))
+    assert conflict.status_code == 409
+    assert "18.00元" in (await ask("刚才那趟总共花了多少？", rid))["message"]
+    assert "2.00元" in (await ask("上一笔多少钱？", rid))["message"]
+    assert (await ask("第二个城市花了多少？", rid))["status"] == "clarification"
+    async with db_session.begin():
+        records = list(await db_session.scalars(select(Bill).where(Bill.trip_id == original_trip).order_by(Bill.id)))
+        assert [b.amount for b in records] == [16, 2]
+        records[-1].amount = 5
+    assert "5.00元" in (await ask("上一笔多少钱？", rid))["message"]
+    async with db_session.begin():
+        await db_session.delete(records[-1])
+    assert (await ask("上一笔多少钱？", rid))["status"] == "clarification"
+    assert (await ask(query, rid))["status"] == "clarification"
+
+
+async def test_billing_memory_multi_city_and_multi_bill(client, db_session, planning_users):
+    from uuid import uuid4
+    from app.agent.operation.schemas.bills import BillItem
+    from app.services.smart_billing import SmartBillingService
+    from evaluation.api_ablation import parse_events
+
+    async def ask(query, ref):
+        response = await client.post("/agent/chat", json={"query": query, "billing_ref": ref},
+                                     headers={**planning_users(1), "Accept": "text/event-stream"})
+        return parse_events(response)[0]
+
+    ref = str(uuid4())
+    service = SmartBillingService(db_session, 1, ref, "a" * 64)
+    service.stage("杭州", [BillItem(amount=16, category=2)])
+    service.stage("北京", [BillItem(amount=28, category=1)])
+    await service.commit(query="记账：北京打车28元，杭州午饭16元")
+    assert (await ask("上一笔多少钱？", ref))["status"] == "clarification"
+    assert (await ask("刚才那个城市再记一笔咖啡20元", ref))["status"] == "clarification"
+    assert "北京" in (await ask("第一个城市合计多少？", ref))["message"]
+    result = await ask("帮我把杭州早餐九块钱和打车二十三元都记了。", ref)
+    next_ref = result["data"]["billing_ref"]
+    assert (await ask("上一笔多少钱？", next_ref))["status"] == "clarification"
+    assert "48.00元" in (await ask("那趟合计多少？", next_ref))["message"]
+
+
+async def test_ledger_query_uses_current_users_data(client, db_session, planning_users, monkeypatch):
+    from uuid import uuid4
+    from app.agent.operation.schemas.bills import BillItem
+    from app.services.smart_billing import SmartBillingService
+    from app.routers import agent
+    from evaluation.api_ablation import parse_events
+
+    monkeypatch.setattr(agent, "TracordAgent", lambda **kw: pytest.fail("must bypass model"))
+    service = SmartBillingService(db_session, 1, str(uuid4()), "a" * 64)
+    service.stage("杭州", [BillItem(amount="16.50", category=2)])
+    await service.commit(query="记账：杭州午饭16.50元")
+
+    async def ask(query, uid=1):
+        response = await client.post("/agent/chat", json={"query": query},
+                                     headers={**planning_users(uid), "Accept": "text/event-stream"})
+        return parse_events(response)[0]
+
+    result = await ask("查一下杭州账单")
+    assert result["data"]["source"] == "get_bills" and "总计 16.5元" in result["message"]
+    assert "暂无旅行记录" in (await ask("查一下杭州账单", 2))["message"]
+    for query in ("帮我查一下这笔80元的消费", "前两个城市里，第一个城市这趟花了多少钱？",
+                  "刚才那趟一共花了多少来着？", "还是刚才那个城市，再记一笔公交车费2元。"):
+        result = await ask(query)
+        assert result["status"] == "clarification" and not result["side_effects"]
+
+
+@pytest.mark.parametrize("query", ["先不要把扬州点亮。", "我在北京，帮我点亮上海。", "点亮南京还是镇江？",
+                                   "如果点亮广州会怎样", "北京和天津，记账前先问我城市，午饭26元"])
+async def test_city_guard_no_write(client, db_session, planning_users, query):
+    from sqlalchemy import select
+    from app.models import LightCity, Trip, Bill
+    from evaluation.api_ablation import parse_events
+    response = await client.post("/agent/chat", json={"query": query},
+                                 headers={**planning_users(1), "Accept": "text/event-stream"})
+    result = parse_events(response)[0]
+    assert result["status"] == "clarification" and not result["side_effects"]
+    async with db_session.begin():
+        for table in (LightCity, Trip, Bill):
+            assert await db_session.scalar(select(table)) is None
+
+
+async def test_city_confirmation_tracks_actual_changes(client, planning_users):
+    from evaluation.api_ablation import parse_events
+    async def send():
+        response = await client.post("/agent/chat", json={"query": "请帮我点亮杭州和宁波。"},
+                                     headers={**planning_users(1), "Accept": "text/event-stream"})
+        return parse_events(response)[0]
+    result = await send()
+    assert result["data"]["lit"] == ["杭州", "宁波"] and len(result["side_effects"]) == 2
+    result = await send()
+    assert result["data"]["already_lit"] == ["杭州", "宁波"] and not result["side_effects"]
+
+
+@pytest.mark.parametrize("sse", [True, False])
+async def test_failed_turn_never_commits_staged_bills(client, db_session, planning_users, monkeypatch, sse):
+    from sqlalchemy import select
+    from app.agent.contracts import AgentResult, AgentStatus, legacy_message
+    from app.agent.operation.tools.smart_bill import smart_add_bill_tool
+    from app.models import Bill, BillSubmission
+    from app.routers import agent
+
+    class Interrupted:
+        def __init__(self, billing, **kwargs):
+            self.tool = smart_add_bill_tool(billing)
+
+        async def execute_stream(self, query):
+            await self.tool.ainvoke({"city_name": "杭州", "bills": [{"amount": "80", "category": 2}]})
+            yield legacy_message(AgentResult(AgentStatus.TOOL_ERROR, "提交中断", code="operation_outcome_unknown"))
+
+    monkeypatch.setattr(agent, "TracordAgent", Interrupted)
+    headers = planning_users(1)
+    if sse:
+        headers["Accept"] = "text/event-stream"
+    response = await client.post("/agent/chat", headers=headers, json={"query": "记一笔杭州午餐80元"})
+    assert "提交中断" in response.text
+    async with db_session.begin():
+        assert await db_session.scalar(select(Bill)) is None
+        assert await db_session.scalar(select(BillSubmission)) is None
+
+
+@pytest.mark.parametrize("split", [False, True])
 async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt(
-    client, db_session, planning_users, monkeypatch,
+    client, db_session, planning_users, monkeypatch, split,
 ):
     import json
     from uuid import uuid4
@@ -638,10 +818,9 @@ async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt
 
         async def execute_stream(self, query):
             calls.append(query)
-            yield await self.tool.ainvoke({
-                'city_name': '杭州',
-                'bills': [{'amount': '20.10', 'category': 2}, {'amount': '35.50', 'category': 1}],
-            })
+            items = [{'amount': '20.10', 'category': 2}, {'amount': '35.50', 'category': 1}]
+            for group in ([[item] for item in items] if split else [items]):
+                yield await self.tool.ainvoke({'city_name': '杭州', 'bills': group})
 
     monkeypatch.setattr(agent, 'TracordAgent', BillingAgent)
     headers = planning_users(1)
@@ -686,6 +865,316 @@ async def test_smart_bill_rolls_back_second_write_then_replays_committed_receipt
     assert await counts() == (6, 2, 2, 3)
 
 
+@pytest.mark.parametrize("scenario", ["same_city", "two_cities", "invalid_city", "invalid_amount",
+                                      "mixed", "duplicate_id", "repeated_amount"])
+async def test_agent_commits_only_complete_billing_batches(
+    client, db_session, planning_users, monkeypatch, scenario,
+):
+    import json
+    from decimal import Decimal
+    from uuid import uuid4
+
+    from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+    from langchain_core.messages import AIMessage
+    from sqlalchemy import select
+    from app.agent.operation import agent as operation
+    from app.agent import tracord_agent
+    from app.models import Bill, BillSubmission, LightCity, Trip
+
+    class Model(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+    city = {"two_cities": "北京", "invalid_city": "未知城市"}.get(scenario, "杭州")
+    second = {"invalid_amount": "0", "repeated_amount": "20"}.get(scenario, "35")
+    calls = [
+        {"id": "one", "name": "add_bill", "args": {
+            "city_name": "杭州", "bills": [{"amount": "20", "category": 2}]}},
+        {"id": "one" if scenario == "duplicate_id" else "two", "name": "add_bill", "args": {
+            "city_name": city, "bills": [{"amount": second, "category": 1}]}},
+    ]
+    if scenario == "mixed":
+        calls[1] = {"id": "two", "name": "light_city", "args": {"city_names": ["北京"]}}
+    monkeypatch.setattr(operation, "chat_model", Model(responses=[AIMessage(content="", tool_calls=calls)]))
+    monkeypatch.setattr(tracord_agent, "supervisor_model", Model(responses=[AIMessage(content="", tool_calls=[
+        {"id": "route", "name": "operation_agent_tool", "args": {}},
+    ])]))
+    headers = {**planning_users(1), "Accept": "text/event-stream"}
+    body = {"query": f"杭州午餐20元，{city}打车{second}元，帮我登记。", "request_id": str(uuid4())}
+
+    async def send():
+        response = await client.post("/agent/chat", headers=headers, json=body)
+        assert response.status_code == 200
+        return json.loads(response.text.strip().split("\n\n")[-2].splitlines()[1][6:])["result"]
+
+    result = await send()
+    success = scenario in {"same_city", "two_cities", "repeated_amount"}
+    if success:
+        assert result["status"] == "success"
+        assert "2笔" in result["message"] and f"{20 + int(second)}.00元" in result["message"]
+        assert "杭州" in result["message"] and city in result["message"]
+        assert await send() == result
+    else:
+        assert result["status"] in {"clarification", "tool_error"}
+    async with db_session.begin():
+        rows = (await db_session.execute(
+            select(Trip.adcode, Bill.amount, Bill.category).join(Trip, Bill.trip_id == Trip.id)
+            .order_by(Bill.category.desc())
+        )).all()
+        assert rows == ([
+            ("330100", Decimal(20), 2),
+            ("110000" if city == "北京" else "330100", Decimal(second), 1),
+        ] if success else [])
+        assert len((await db_session.scalars(select(BillSubmission))).all()) == int(success)
+        for table in (Trip, LightCity):
+            assert len((await db_session.scalars(select(table))).all()) == (len({"杭州", city}) if success else 0)
+
+
+@pytest.mark.parametrize(("query", "amounts", "accepted"), [
+    ("记账：杭州午餐20元，北京打车35元", ["20", "35"], True),
+    ("记账：杭州午餐20元，北京打车20元", ["20", "20"], True),
+    ("记账：杭州午餐20元，北京打车35元", ["20"], False),
+    ("记账：杭州午餐20元、打车35元", ["20"], False),
+    ("记账：杭州午餐-20元", ["20"], False),
+    ("记账：杭州午餐负20元", ["20"], False),
+    ("记账：杭州午餐19.999元", ["20"], False),
+    ("记账：杭州午餐21元", ["20"], False),
+    ("记账：厦门午餐20元", ["20"], False),
+    ("记账：午餐20元", ["20"], False),
+    ("记账：杭州早餐九块钱和打车二十三元", ["9", "20"], False),
+    ("记账：杭州午餐三十二块五", ["32"], False),
+    ("记账：杭州午餐一百二元", ["102"], False),
+    ("记账：杭州午餐￥79", ["7"], False),
+    ("杭州午餐花了80元，贵吗？", ["80"], False),
+    ("不要记账，杭州午餐花了80元。", ["80"], False),
+])
+async def test_verify_model_bill_grouping_before_commit(client, db_session, planning_users, monkeypatch,
+                                                       query, amounts, accepted):
+    from sqlalchemy import select
+    from app.agent.operation.tools.smart_bill import smart_add_bill_tool
+    from app.models import Trip, Bill, BillSubmission, LightCity
+    from app.routers import agent
+
+    class MergedBills:
+        def __init__(self, billing, **kwargs):
+            self.tool = smart_add_bill_tool(billing)
+
+        async def execute_stream(self, query):
+            yield await self.tool.ainvoke({"city_name": "杭州", "bills": [
+                {"amount": amount, "category": category}
+                for amount, category in zip(amounts, (2, 1))
+            ]})
+
+    monkeypatch.setattr(agent, "TracordAgent", MergedBills)
+    response = await client.post("/agent/chat", headers=planning_users(1), json={"query": query})
+    async with db_session.begin():
+        if accepted:
+            assert f"{sum(map(int, amounts)):.2f}元" in response.text
+            rows = await db_session.execute(select(Trip.adcode, Bill.amount, Bill.category)
+                                            .join(Trip, Trip.id == Bill.trip_id))
+            assert set(rows) == {("330100", 20, 2), ("110000", int(amounts[1]), 1)}
+        else:
+            assert "记账未完成" in response.text
+            for table in (Trip, LightCity, Bill, BillSubmission):
+                assert await db_session.scalar(select(table)) is None
+
+
+async def test_record_explicit_currency_and_transport(db_session, planning_users):
+    from uuid import uuid4
+    from sqlalchemy import select
+    from app.agent.operation.schemas.bills import BillItem
+    from app.models import Bill
+    from app.services.smart_billing import SmartBillingService
+
+    billing = SmartBillingService(db_session, 1, str(uuid4()), "a" * 64)
+    billing.stage("深圳", [BillItem(amount="1200.50", category=4), BillItem(amount=17, category=5)])
+    await billing.commit(query="记账：2026-12-14 深圳住宿费1,200.50元、轮渡票17元")
+    async with db_session.begin():
+        assert list(await db_session.scalars(select(Bill.category).order_by(Bill.amount))) == [1, 4]
+
+
+@pytest.mark.parametrize("query", [
+    "假如记账：广州午餐20元，顺便点亮深圳",
+    "记账：广州午餐20元，点亮深圳吗？",
+    "记账：广州午餐20元，再安排北京旅行",
+    "记账：广州午餐20元，同时点亮深圳，先别记",
+    "记账：广州午餐20元，广州午餐20元先别记",
+    "记账：广州午餐20元，查一下上次花了多少",
+    "记账：广州午餐20元，顺便推荐附近美食",
+    "记账：广州午餐20元，顺便点亮不存在的城市",
+])
+async def test_mixed_ambiguous_request_aborts_before_dispatch(client, planning_users, monkeypatch, query):
+    from app.routers import agent
+    from evaluation.api_ablation import parse_events
+
+    monkeypatch.setattr(agent, "TracordAgent", lambda **kwargs: pytest.fail("unexpected tool dispatch"))
+    response = await client.post("/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
+                                 json={"query": query})
+    result, _ = parse_events(response)
+    assert result["status"] == "clarification" and not result["side_effects"]
+
+
+async def test_mixed_scoped_total_replay_and_exclusion(client, db_session, planning_users):
+    from uuid import uuid4
+    from sqlalchemy import select
+    from app.models import Bill, Trip, LightCity
+    from evaluation.api_ablation import parse_events
+
+    async def submit(body, uid=1):
+        return await client.post("/agent/chat", headers={**planning_users(uid), "Accept": "text/event-stream"},
+                                 json=body)
+
+    first = {"query": "记账：杭州午饭12.50元，同时点亮苏州，告诉我这趟总共花了多少", "request_id": str(uuid4())}
+    second = {"query": "麻烦记一下杭州地铁7元，广州那笔咖啡18元先别记，查一下这次总共花了多少",
+              "request_id": str(uuid4())}
+    original, _ = parse_events(await submit(first))
+    assert [a["action"] for a in original["data"]["actions"]] == ["add_bill", "light_city", "trip_total"]
+    assert "合计12.50元" in original["message"]
+    result, _ = parse_events(await submit(second))
+    assert "合计19.50元" in result["message"] and "未记入" in result["message"]
+    assert [e["action"] for e in result["side_effects"]] == ["add_bill"]
+    assert parse_events(await submit(first))[0] == original
+    assert (await submit({**first, "query": first["query"].replace("苏州", "南京")})).status_code == 409
+    assert "合计7.00元" in parse_events(await submit(second, 2))[0]["message"]
+    async with db_session.begin():
+        assert list(await db_session.scalars(select(Bill.amount).order_by(Bill.id))) == [12.5, 7, 7]
+        for table in (Trip, LightCity):
+            assert sorted(await db_session.scalars(select(table.adcode))) == ["320500", "330100", "330100"]
+
+
+@pytest.mark.parametrize("evidence", ["valid", "wrong_city", "missing", "timeout"])
+async def test_mixed_guide_receipt(client, db_session, planning_users, monkeypatch, evidence):
+    from uuid import uuid4
+    from sqlalchemy import select
+    from app.agent.contracts import AgentResult, AgentStatus
+    from app.agent.travel.services.document_ids import document_id
+    from app.models import Bill
+    from app.routers import agent
+    from evaluation.api_ablation import parse_events
+
+    calls = []
+    async def guide(query):
+        assert not db_session.in_transaction()
+        calls.append(query)
+        if evidence == "timeout":
+            raise TimeoutError
+        city = "广州" if evidence == "wrong_city" else "杭州"
+        quote = "西湖：" + "湖光山色" * 70
+        source = "china_city_guide.txt"
+        doc = document_id(source, city)
+        citation = {"title": city, "doc_id": doc, "chunk_id": doc + "-1-123", "source": source, "quote": quote}
+        return AgentResult(AgentStatus.SUCCESS, quote, citations=[] if evidence == "missing" else [citation])
+
+    monkeypatch.setattr(agent, "run_rag", guide)
+    body = {"query": "帮我记一笔上海咖啡18元，再推荐杭州景点", "request_id": str(uuid4())}
+    headers = {**planning_users(1), "Accept": "text/event-stream"}
+    async def send():
+        return parse_events(await client.post("/agent/chat", headers=headers, json=body))[0]
+
+    result = await send()
+    assert await send() == result and calls == ["推荐杭州的景点"]
+    assert result["status"] == ("success" if evidence == "valid" else "partial")
+    assert bool(result["citations"]) == ("西湖" in result["message"]) == (evidence == "valid")
+    assert result["data"]["actions"][0]["status"] == "success"
+    assert result["data"]["actions"][1]["status"] == {
+        "valid": "success", "timeout": "tool_error",
+    }.get(evidence, "no_solution")
+    async with db_session.begin():
+        assert list(await db_session.scalars(select(Bill.amount))) == [18]
+
+
+async def test_mixed_light_failure_rolls_back_bill(client, db_session, planning_users):
+    from sqlalchemy import text, select
+    from app.models import Bill, Trip, LightCity, BillSubmission
+    from evaluation.api_ablation import parse_events
+
+    async with db_session.begin():
+        await db_session.execute(text(
+            "CREATE TRIGGER reject_light BEFORE INSERT ON light_cities "
+            "WHEN NEW.adcode = '320500' BEGIN SELECT RAISE(ABORT, 'test failure'); END"
+        ))
+    response = await client.post("/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
+                                 json={"query": "记账：杭州午餐20元，顺便点亮苏州"})
+    result, _ = parse_events(response)
+    assert result["status"] == "tool_error" and not result["side_effects"]
+    async with db_session.begin():
+        for table in (Bill, Trip, LightCity, BillSubmission):
+            assert await db_session.scalar(select(table)) is None
+
+
+async def test_combined_request_does_not_claim_partial_success(client, planning_users, monkeypatch):
+    from app.routers import agent
+    from evaluation.api_ablation import parse_events
+
+    monkeypatch.setattr(agent, "TracordAgent", lambda **kwargs: pytest.fail("must not start any write"))
+    response = await client.post("/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
+                                 json={"query": "帮我记一笔杭州午饭37元，顺便推荐附近的美食"})
+    result, _ = parse_events(response)
+    assert result["status"] == "clarification" and result["code"] == "billing_mixed_request"
+
+
+@pytest.mark.parametrize("cancel_owner", [False, True])
+async def test_inflight_chat_lifetime(client, planning_users, monkeypatch, cancel_owner):
+    import asyncio
+    from uuid import uuid4
+    from app.agent.contracts import AgentResult, AgentStatus, legacy_message
+    from app.routers import agent
+    from evaluation.api_ablation import parse_events
+
+    started, release, joined = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    calls = []
+    original = agent._chat_response
+
+    def observe(*args, **kwargs):
+        if not kwargs.get("publish"):
+            joined.set()
+        return original(*args, **kwargs)
+
+    class Slow:
+        def __init__(self, **kwargs):
+            pass
+
+        async def execute_stream(self, query):
+            calls.append(query)
+            started.set()
+            await release.wait()
+            yield legacy_message(AgentResult(AgentStatus.CLARIFICATION, "请补充信息", code="need_input"))
+
+    monkeypatch.setattr(agent, "TracordAgent", Slow)
+    monkeypatch.setattr(agent, "_chat_response", observe)
+    body = {"request_id": str(uuid4()), "query": "你好"}
+
+    async def send(payload=body):
+        return await client.post("/agent/chat", headers={**planning_users(1), "Accept": "text/event-stream"},
+                                 json=payload)
+
+    async with asyncio.timeout(8):
+        owner = asyncio.create_task(send())
+        await started.wait()
+        assert (await send({**body, "query": "另一条消息"})).status_code == 409
+        follower = asyncio.create_task(send())
+        await joined.wait()
+        if cancel_owner:
+            owner.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await owner
+            assert parse_events(await follower)[0]["code"] == "submission_interrupted"
+        else:
+            follower.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await follower
+            joined.clear()
+            follower = asyncio.create_task(send())
+            await joined.wait()
+            release.set()
+            result = parse_events(await owner)[0]
+            assert result["code"] == "need_input" and result == parse_events(await follower)[0]
+        assert len(calls) == 1
+        release.set()
+        assert parse_events(await send())[0]["code"] == "need_input"
+        assert len(calls) == 2
+
+
 async def test_concurrent_smart_bill_submissions_write_once(db_session, planning_users):
     from asyncio import gather
     from uuid import uuid4
@@ -703,10 +1192,13 @@ async def test_concurrent_smart_bill_submissions_write_once(db_session, planning
 
     async def submit():
         async with factory() as session:
-            return await SmartBillingService(session, 1, request_id, 'a' * 64).record('杭州', bills)
+            billing = SmartBillingService(session, 1, request_id, 'a' * 64)
+            billing.stage('杭州', bills)
+            billing.stage('北京', [BillItem(amount='20.00', category=2)])
+            return await billing.commit(query="记账：杭州午餐20元，北京打车35.50元")
 
     first, second = await gather(submit(), submit())
-    assert first == second
+    assert first == second and "55.50元" in first
     async with db_session.begin():
-        assert await db_session.scalar(select(func.count()).select_from(Bill)) == 1
+        assert await db_session.scalar(select(func.count()).select_from(Bill)) == 2
         assert await db_session.scalar(select(func.count()).select_from(BillSubmission)) == 1

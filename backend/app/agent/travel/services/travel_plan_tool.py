@@ -135,7 +135,10 @@ async def extract_constraints(state: PlanningState):
         if "previous" not in state:
             return {"constraints": await get_slot_filler().fill_slots(state["query"])}
         try:
-            return {"constraints": await parse_revision(state["previous"], state["query"])}
+            revised = await parse_revision(state["previous"], state["query"])
+            if revised == state["previous"]:
+                raise ValueError("草稿条件没有变化。请说明要调整的内容。")
+            return {"constraints": revised}
         except ValueError as error:
             return {"constraints": state["previous"], "plan": {
                 "itinerary": [], "needs_input": True, "warning": str(error),

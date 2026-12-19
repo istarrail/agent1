@@ -1,0 +1,26 @@
+{
+  "groups": {
+    "batch": [
+      4,
+      4
+    ],
+    "boundary": [
+      3,
+      3
+    ],
+    "category": [
+      3,
+      3
+    ],
+    "revision": [
+      3,
+      3
+    ]
+  },
+  "conversations": 13,
+  "passed": 13,
+  "turns": 25,
+  "passed_turns": 25,
+  "incomplete_success": 0,
+  "unexpected_writes": 0
+}

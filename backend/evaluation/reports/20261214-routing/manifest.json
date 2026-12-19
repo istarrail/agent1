@@ -1,0 +1,22 @@
+{
+  "inputs": {
+    "harness_v1": "e77047203d93ba092d23ba810400159ca14254d96acb37f2502c9c0e2dca91a8",
+    "route_extra": "4a3ec9d64a98efed5a5b859c554001fc2d1c3cb5e024f763f62e68e5857aa4a1",
+    "v2/intent_slots": "14f4f685f206eaadb429120e5ffabf4a9d15b1b8e4691092e3c953590f243b75"
+  },
+  "seed": 20261214,
+  "max_tokens": 96,
+  "temperature": 0,
+  "gpu_layers": 0,
+  "sha256": {
+    "llama-server.EXE": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+    "qwen3.5-0.8b.gguf": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+    "m3e-small.gguf": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10",
+    "route_baseline.json": "046e745b1e2092e1d62381e8b7fc03acc1a06d912c92ec9e1bcd2e18936240fa",
+    "route_comparison.py": "95e53c8dfb76d5fbaf5a0dafde929c559f4a494a0f30aaaf5a5c2c5736a5a6ad",
+    "router.py": "ae718ecc91afbefcce53297019284de507c53c6629ee45a3c30aabfeb3c0056f",
+    "tracord_agent.py": "720a7d2d2d6f71becaffe0c4f45da82e9e136b32b959877231f0f09a4f0580b6",
+    "intent_prompt.txt": "0669446b31fa5d004267aeb79506cdb223a291962127ef81e2cfc297fee37bb9",
+    "middleware.py": "562dbbdc9961c2dea425f47b9f0e9136a6ad7f79a265bf468769a657054eeccd"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "seed": 20261214,
+  "models": {
+    "qwen3.5-0.8b.gguf": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+    "m3e-small.gguf": "5610d859b8b3282e99e63f0f9b3f3098258efa5daa258912dd51a25870f0ee10",
+    "llama-server.EXE": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f"
+  },
+  "sha256": {
+    "evaluation/conversations_live.py": "ff870eaa557caa18fcfff7eb85fd8b4631617e3aac638c81cd8b75446a0db766",
+    "evaluation/fixtures.py": "75b4343f0f649c93b65293035d1e34727a0e953b6d29a2522eac49d111e5f983",
+    "app/routers/agent.py": "cdf1209676934748cb7d8be38803375186c1b7176367b5ea30b517bbee287bb1",
+    "app/services/smart_billing.py": "35f91a39178ec3af9bd3c3b9267ca3a4ff1fa8584e30a6d79cc982877fcca924",
+    "app/agent/router.py": "2040fab97a9564df21714b0667c0459e0f394e1ca344ef46e6020fa6cdd92078",
+    "app/agent/travel/services/rag_evidence.py": "7f0c539211d3f88eedc536ce2b3e64bb7edb57bbe0cfea33c560d7d41cb4f1c2",
+    "app/agent/operation/agent.py": "e607e7f7174160aa6bad40488545b99c48c8fa9286725791c77644fd257941f0",
+    "app/agent/data/slot_example.jsonl": "d5841d2137743a11c9359ce5ae786e75d33bbd4bcecd8c417df64909f7df7f24",
+    "evaluation/billing_live.py": "d9d43f131735fef21e1418d53a747f0230f7f959a45adb0e44e1c55340dfdb53",
+    "app/agent/tracord_agent.py": "720a7d2d2d6f71becaffe0c4f45da82e9e136b32b959877231f0f09a4f0580b6",
+    "app/agent/model/factory.py": "7e340f567a9c25181701fc032ccfcb467ada45f71a3d3f64601260e51c554ab7",
+    "evaluation/datasets/conversations_v1.jsonl": "0cc1fb4749986269301b541112f2fc979c46c20fd09a22c167b173b3a1098c02",
+    "app/agent/data/china_city_guide.txt": "f57533ecbd76c3c93ec9dceeb2fbcb0349313c9f65033992faed64ec5b4741b6"
+  },
+  "transport": "ASGI /agent/chat",
+  "planning_data": "evaluation.fixtures.planning_data",
+  "mysql": "8.0.46",
+  "migration": "3f27e68c4a1d",
+  "chunks": 30,
+  "examples": 15
+}

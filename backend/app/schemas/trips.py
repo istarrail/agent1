@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Annotated, List
 
 Adcode = Annotated[str, Field(..., min_length=6, max_length=20, description="城市编码")]
@@ -13,8 +13,7 @@ class TripOut(BaseModel):
     adcode: Adcode
     create_time: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TripsOut(BaseModel):
     trips: List[TripOut]

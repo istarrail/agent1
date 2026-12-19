@@ -1,0 +1,113 @@
+{
+  "harness_v1": {
+    "size": 12,
+    "methods": {
+      "old_rules": {
+        "selected": 2,
+        "correct": 2,
+        "wrong_operation": 0
+      },
+      "rules": {
+        "selected": 7,
+        "correct": 7,
+        "wrong_operation": 0
+      },
+      "embedding": {
+        "selected": 12,
+        "correct": 9,
+        "wrong_operation": 3
+      },
+      "supervisor": {
+        "selected": 9,
+        "correct": 7,
+        "wrong_operation": 0,
+        "model_calls": 15,
+        "first_try_correct": 7,
+        "p95_ms": 8551.57
+      },
+      "old_pipeline": {
+        "selected": 9,
+        "correct": 8,
+        "wrong_operation": 0,
+        "model_calls": 13,
+        "first_try_correct": 8,
+        "p95_ms": 8551.57
+      },
+      "pipeline": {
+        "selected": 12,
+        "correct": 12,
+        "wrong_operation": 0,
+        "model_calls": 5,
+        "first_try_correct": 12,
+        "p95_ms": 797.1009999999999
+      }
+    },
+    "embedding_p95_ms": 86.36064999999991
+  },
+  "route_extra": {
+    "size": 24,
+    "methods": {
+      "old_rules": {
+        "selected": 3,
+        "correct": 3,
+        "wrong_operation": 0
+      },
+      "rules": {
+        "selected": 13,
+        "correct": 13,
+        "wrong_operation": 0
+      },
+      "embedding": {
+        "selected": 24,
+        "correct": 22,
+        "wrong_operation": 0
+      },
+      "supervisor": {
+        "selected": 22,
+        "correct": 19,
+        "wrong_operation": 0,
+        "model_calls": 26,
+        "first_try_correct": 19,
+        "p95_ms": 7385.935999999987
+      },
+      "old_pipeline": {
+        "selected": 22,
+        "correct": 20,
+        "wrong_operation": 0,
+        "model_calls": 23,
+        "first_try_correct": 20,
+        "p95_ms": 7385.935999999987
+      },
+      "pipeline": {
+        "selected": 24,
+        "correct": 24,
+        "wrong_operation": 0,
+        "model_calls": 11,
+        "first_try_correct": 24,
+        "p95_ms": 1213.1685
+      }
+    },
+    "embedding_p95_ms": 31.02874999999998
+  },
+  "v2/intent_slots": {
+    "size": 150,
+    "methods": {
+      "old_rules": {
+        "selected": 12,
+        "correct": 12,
+        "wrong_operation": 0
+      },
+      "rules": {
+        "selected": 15,
+        "correct": 15,
+        "wrong_operation": 0
+      },
+      "embedding": {
+        "selected": 150,
+        "correct": 60,
+        "wrong_operation": 86
+      }
+    },
+    "embedding_p95_ms": 21.150699999999993
+  }
+}

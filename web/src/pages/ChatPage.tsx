@@ -59,7 +59,21 @@ function label(labels: Record<string, string>, key: string) {
   return Object.hasOwn(labels, key) ? labels[key] : key;
 }
 
-type PendingChat = { id: string; text: string; draft: PlanningDraftRef | null; mode?: "travel_plan" };
+type PendingChat = {
+  id: string;
+  text: string;
+  draft: PlanningDraftRef | null;
+  mode?: "travel_plan";
+  billingRef?: string;
+};
+
+function latestBillingRef(messages: Message[]) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const { role, result } = messages[i];
+    if (role === "assistant" && isChatResult(result) && result.data?.billing_ref &&
+        (result.status === "success" || result.status === "partial")) return result.data.billing_ref;
+  }
+}
 
 function isDraftRef(value: unknown): value is PlanningDraftRef {
   if (!value || typeof value !== "object" || !("thread_id" in value) || !("revision" in value)) return false;
@@ -74,6 +88,7 @@ function readPendingChat(key: string): PendingChat | null {
       return {
         id: value.id, text: value.text, draft: isDraftRef(value.draft) ? value.draft : null,
         mode: value.mode === "travel_plan" ? "travel_plan" : undefined,
+        billingRef: typeof value.billingRef === "string" ? value.billingRef : undefined,
       };
   } catch {
     // The current page can still retry when browser storage is unavailable.
@@ -295,6 +310,7 @@ export default function ChatPage() {
     const submission: PendingChat = retry ?? {
       id: crypto.randomUUID(), text: text.trim(), draft: fromPlanningDraft ? null : activeDraft,
       mode: fromPlanningDraft ? "travel_plan" : undefined,
+      billingRef: fromPlanningDraft ? undefined : latestBillingRef(messages),
     };
     rememberPending(submission);
     setRunning(true);
@@ -323,6 +339,7 @@ export default function ChatPage() {
       }, submission.mode, submission.id, {
         onStage: (stage) => { if (alive.current) setProgress(stage); },
         draft: submission.draft,
+        billingRef: submission.billingRef,
       });
       if (alive.current && result) {
         const draft = result.data?.draft;

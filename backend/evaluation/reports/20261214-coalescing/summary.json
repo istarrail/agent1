@@ -1,0 +1,45 @@
+{
+  "server_sha256": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "source_sha256": {
+    "evaluation/billing_live.py": "d9d43f131735fef21e1418d53a747f0230f7f959a45adb0e44e1c55340dfdb53",
+    "app/services/smart_billing.py": "e765ca5b831ce0828486489cfd967904bcd7869b38027cf4f2be86eca8aaea89",
+    "app/routers/agent.py": "3bddb9f1e580610675ef336f633689cdc2c660d00fd04b719713a34e8f1e84ba",
+    "app/agent/router.py": "7606ecf09cec906963c3a2de941d80b4d55d8cd8198c4e63eaf9015b2cb042ea",
+    "app/agent/operation/agent.py": "3f19112879707e78f4de5bea398cca51895c5b423c4c2f90b321d0df1f01e470",
+    "app/agent/operation/tools/smart_bill.py": "88d982bedd2a1410535a012213426563bec8b14f17813f0ba0bc77b3b1fb8518",
+    "app/agent/prompts/operation_prompt.txt": "f2f344b4b757e8d35b58fd47bfddbc4ac61994ff60381a3cfaef18ce9d29fc47",
+    "app/agent/model/factory.py": "7e340f567a9c25181701fc032ccfcb467ada45f71a3d3f64601260e51c554ab7"
+  },
+  "model": "qwen3.5-0.8b.gguf",
+  "options": [
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "--alias",
+    "qwen",
+    "--parallel",
+    "4",
+    "-c",
+    "16384",
+    "--reasoning",
+    "off",
+    "-ngl",
+    "0",
+    "--seed",
+    "20261214"
+  ],
+  "transport": "ASGI POST /agent/chat",
+  "mysql": "8.0.46",
+  "isolation": "REPEATABLE-READ",
+  "migration": "3f27e68c4a1d",
+  "engine": "InnoDB",
+  "model_calls": 35,
+  "concurrent_calls": {
+    "api_shared": 1,
+    "api_distinct": 4
+  },
+  "passed": 26,
+  "groups": 26
+}

@@ -1,3 +1,6 @@
+from decimal import Decimal
+from fastapi import HTTPException
+
 from langchain_core.tools import tool
 from app.services.bills import BillsService
 from app.services.trips import TripsService
@@ -7,7 +10,8 @@ from app.agent.operation.schemas.cities import CityInput
 from app.agent.results import failure
 
 #账单查询工具，查找某城市的最新旅行账单
-def bill_tools(bill_service: BillsService, trip_service: TripsService, user_id: int):
+def bill_tools(bill_service: BillsService, trip_service: TripsService, user_id: int, *,
+               categories: set[int] | None = None):
     @tool(
         args_schema=CityInput,
         description="查询用户在指定城市的真实账单，返回按分类汇总的消费明细和总计。必须根据工具返回的数据回答。禁止编造不存在的消费记录。",
@@ -24,24 +28,30 @@ def bill_tools(bill_service: BillsService, trip_service: TripsService, user_id: 
                 return f"当前没有旅行记录, 请先创建旅行"
             result = await bill_service.get_trip_bills(user_id=user_id, trip_id=trip.id)
 
-            if not result:
+            if not result and not categories:
                 return "该城市暂无账单记录"
             # 按分类汇总: 数字在代码里算, 不让模型复述
-            summary: dict[str, float] = {}
-            total = 0.0
+            summary = {CATEGORY_ENUM_MAP[k]: Decimal("0") for k in sorted(categories or ())}
+            total = Decimal("0")
             for bill in result:
+                if categories and bill.category not in categories:
+                    continue
                 category_name = (
                     bill.custom_category
-                    if bill.category == 6 and bill.custom_category
+                    if not categories and bill.category == 6 and bill.custom_category
                     else CATEGORY_ENUM_MAP.get(bill.category, "其他")
                 )
-                amount = float(bill.amount)
-                summary[category_name] = summary.get(category_name, 0.0) + amount
+                amount = Decimal(str(bill.amount))
+                summary[category_name] = summary.get(category_name, Decimal("0")) + amount
                 total += amount
             parts = [f"{name} {_fmt_money(amt)}元" for name, amt in summary.items()]
             parts.append(f"总计 {_fmt_money(total)}元")
             return "，".join(parts)
 
+        except HTTPException as e:
+            if e.detail == "该城市暂无旅行记录":
+                return e.detail
+            return failure("bill_query_error", "查看自己的消费账单失败")
         except Exception as e:
             logger.warning("[bills] query_failed type=%s", type(e).__name__)
             return failure('bill_query_error', '查看自己的消费账单失败')
@@ -49,6 +59,6 @@ def bill_tools(bill_service: BillsService, trip_service: TripsService, user_id: 
     return get_bills
 
 
-def _fmt_money(amount: float) -> str:
+def _fmt_money(amount: Decimal) -> str:
     """50.0 → 50, 49.5 → 49.5, 保留最多2位小数"""
     return f"{amount:.2f}".rstrip("0").rstrip(".")

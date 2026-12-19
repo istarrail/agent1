@@ -1,0 +1,31 @@
+{
+  "server_sha256": "0a354d21b0fe7077695ce5d23e1cca0a90db6022e5c4e9446c52eb1558363c7f",
+  "model_sha256": "77b8bac94da28bd34d725eefb295d9a9327444f1b9ed68c62bacb2a5455f4590",
+  "model": "qwen3.5-0.8b.gguf",
+  "options": [
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "--alias",
+    "qwen",
+    "--parallel",
+    "4",
+    "-c",
+    "16384",
+    "--reasoning",
+    "off",
+    "-ngl",
+    "0",
+    "--seed",
+    "20261214"
+  ],
+  "transport": "ASGI POST /agent/chat",
+  "mysql": "8.0.46",
+  "isolation": "REPEATABLE-READ",
+  "migration": "3f27e68c4a1d",
+  "engine": "InnoDB",
+  "model_calls": 38,
+  "passed": 19,
+  "groups": 25
+}
